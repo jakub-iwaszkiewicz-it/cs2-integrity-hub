@@ -165,7 +165,7 @@ export class IdentityResolver {
       }
       return unresolved(input, 'STEAM_VANITY_URL', vanity, `STEAM_VANITY_NOT_RESOLVED_HTTP_${status}`);
     } catch (error) {
-      return unresolved(input, 'STEAM_VANITY_URL', vanity, 'STEAM_VANITY_ERROR');
+      return unresolved(input, 'STEAM_VANITY_URL', vanity, error instanceof Error && error.name === 'AbortError' ? 'STEAM_VANITY_TIMEOUT' : 'STEAM_VANITY_ERROR');
     }
   }
 
@@ -197,7 +197,7 @@ export class IdentityResolver {
       }
       return unresolved(input, type, nickname, `FACEIT_NICKNAME_NOT_RESOLVED_HTTP_${status}`);
     } catch (error) {
-      return unresolved(input, type, nickname, 'FACEIT_RESOLUTION_ERROR');
+      return unresolved(input, type, nickname, error instanceof Error && error.name === 'AbortError' ? 'FACEIT_RESOLUTION_TIMEOUT' : 'FACEIT_RESOLUTION_ERROR');
     }
   }
 
@@ -225,7 +225,8 @@ export class IdentityResolver {
         : unresolved(input, type, cleaned, 'INVALID_STEAM3');
     }
 
-    if (type === 'STEAM_VANITY_URL' || type === 'PROVIDER_VANITY_URL') return this.resolveSteamVanity(input, cleaned);
+    if (type === 'STEAM_VANITY_URL') return this.resolveSteamVanity(input, cleaned);
+    if (type === 'PROVIDER_VANITY_URL') return unresolved(input, type, cleaned, 'PROVIDER_ALIAS_UNVERIFIED', 'AMBIGUOUS');
     if (type === 'SCOPE_PROFILE_URL') {
       try {
         const steamId = steamAccountTo64(BigInt(cleaned));

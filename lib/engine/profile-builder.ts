@@ -1,7 +1,8 @@
 // CS2 Unified Player Profile Builder
 // Aggregates real provider observations, preserves provenance and runs confidence-gated heuristics.
 
-import { liveQueriesEnabled, validLookup, LIVE_DISABLED } from './query-policy';
+import { liveQueriesEnabled, validLookup } from './query-policy';
+import { ApiError, identityFailure } from './api-errors';
 import { IdentityResolver } from './identity-resolver';
 import { ProviderRegistry } from './providers/registry';
 import { StatisticsAggregator } from './aggregator';
@@ -144,15 +145,13 @@ function buildSourceLineage(results: ProviderFetchResult[]): SourceLineageSummar
 
 export class ProfileBuilder {
   public static async buildProfile(input: string, forceRefresh = false): Promise<UnifiedPlayerProfile> {
-    if (!liveQueriesEnabled()) throw new Error(LIVE_DISABLED);
-    if (!validLookup(input)) throw new Error('Invalid lookup input');
+    if (!liveQueriesEnabled()) throw new ApiError('LIVE_DISABLED');
+    if (!validLookup(input)) throw new ApiError('INVALID_INPUT');
     const resolution = await IdentityResolver.resolve(input);
     const steamId = resolution.canonical_steam_id;
 
     if (!steamId) {
-      throw new Error(
-        `Unable to resolve player identity for "${input}". Provide a valid SteamID64, Steam profile URL or a resolvable FACEIT identity.`
-      );
+      throw identityFailure(resolution);
     }
 
     if (!forceRefresh) {
