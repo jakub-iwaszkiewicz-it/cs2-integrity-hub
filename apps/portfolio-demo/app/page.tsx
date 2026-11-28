@@ -27,7 +27,7 @@ export default function SandboxPage() {
   return <div className="min-h-screen bg-neutral-950 text-neutral-100">
     <a href="#sandbox-main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-neutral-950 focus:p-3">Skip to sandbox content</a>
     <Navbar synthetic currentTab={tab} onSelectTab={setTab} availableSourcesCount={profile.available_sources_count} onRefresh={()=>select(profile.canonical_id)} />
-    <main id="sandbox-main" tabIndex={-1} className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <main id="sandbox-main" tabIndex={-1} className="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-6">
       <h1 className="text-2xl font-bold">CS2 Integrity Hub - Interactive Sandbox</h1>
       <p className="border border-sky-800 bg-sky-950/30 rounded-lg p-3 text-sm text-sky-200" role="note">SANDBOX · SYNTHETIC DATA ONLY. All identities, metrics, ranks and restrictions are fictional. No live queries. Heuristics are not verdicts.</p>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2" role="group" aria-label="Synthetic scenarios">
