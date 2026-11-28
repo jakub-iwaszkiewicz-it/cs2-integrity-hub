@@ -1,3 +1,4 @@
+import { buildSyntheticMatches, buildSyntheticSnapshots } from './history';
 import { StatisticsAggregator } from '../engine/aggregator';
 import { SkillEngine } from '../engine/skill-engine';
 import { RankPredictor } from '../engine/rank-predictor';
@@ -17,7 +18,7 @@ function labelEvidence(item: EvidenceItem): EvidenceItem {
       : 'Fictional input: ' + item.description.replace('A real provider reported', 'A synthetic source supplied')};
 }
 
-export function buildSandboxProfile(scenario: Scenario): UnifiedPlayerProfile {
+function analyzeScenario(scenario: Scenario) {
   const raw = buildSyntheticObservations(scenario);
   const display = StatisticsAggregator.aggregateAll(raw);
   const analysis = StatisticsAggregator.aggregateForAnalysis(raw);
@@ -27,6 +28,12 @@ export function buildSandboxProfile(scenario: Scenario): UnifiedPlayerProfile {
   const smurf = SmurfDetector.analyzeSmurfProbability(analysis, scenario.age, scenario.hours, scenario.matches, scenario.premier, rank.expected_premier, skill.heuristic_skill_index);
   const [vac, community, faceit] = scenario.bans;
   const integrity = IntegrityEngine.analyzeIntegrity(analysis, vac, community, faceit, 0);
+  return {raw,display,skill,rank,smurf,integrity};
+}
+
+export function buildSandboxProfile(scenario: Scenario): UnifiedPlayerProfile {
+  const {raw,display,skill,rank,smurf,integrity} = analyzeScenario(scenario);
+  const [vac, community, faceit] = scenario.bans;
   for (const report of [skill, rank, smurf, integrity]) {
     report.supporting_evidence = report.supporting_evidence.map(labelEvidence);
     report.contradicting_evidence = report.contradicting_evidence.map(labelEvidence);
@@ -70,6 +77,14 @@ export function buildSandboxProfile(scenario: Scenario): UnifiedPlayerProfile {
     overall_data_confidence:observed.length?Number((observed.reduce((sum,m)=>sum+m.confidence,0)/metrics.length).toFixed(2)):0,
     fetched_at:SANDBOX_TIMESTAMP, is_demo_mode:true, unified_metrics:display,
     skill_report:skill, rank_prediction:rank, smurf_report:smurf, integrity_report:integrity,
-    matches:[], history_snapshots:[], provider_statuses:statuses, external_signals:[], source_lineage:lineage,
+    matches:buildSyntheticMatches(scenario), history_snapshots:buildSyntheticSnapshots(scenario, past => {
+      const result = analyzeScenario(past);
+      const metric = (id: 'aim_score' | 'adr' | 'kd_ratio' | 'kast_percentage') => result.display[id].source_count > 0 ? result.display[id].value : null;
+      return {premier_rating:past.premier, faceit_elo:past.elo,
+        skill_score:result.skill.heuristic_skill_index, aim_score:metric('aim_score'), adr:metric('adr'),
+        kd_ratio:metric('kd_ratio'), kast:metric('kast_percentage'),
+        smurf_probability:result.smurf.alternate_account_pattern_score,
+        integrity_anomaly:result.integrity.anomaly_score, expected_premier:result.rank.expected_premier};
+    }), provider_statuses:statuses, external_signals:[], source_lineage:lineage,
   };
 }
