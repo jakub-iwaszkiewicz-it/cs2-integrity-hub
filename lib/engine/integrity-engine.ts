@@ -10,13 +10,14 @@ import {
 } from '@/lib/types/player';
 
 import { banStatuses } from './ban-status';
+import { analyticalMetricUsable } from './metric-policy';
 
 function observedMetric(
   metrics: Record<CanonicalMetricId, UnifiedMetric>,
   id: CanonicalMetricId
 ): number | null {
   const metric = metrics[id];
-  if (!metric || metric.source_count < 1 || !Number.isFinite(metric.value)) return null;
+  if (!analyticalMetricUsable(metric)) return null;
   return metric.value;
 }
 

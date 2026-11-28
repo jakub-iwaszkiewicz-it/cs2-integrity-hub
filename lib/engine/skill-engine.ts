@@ -7,9 +7,11 @@ const clamp = (value: number, min = 0, max = 100) => Math.min(max, Math.max(min,
 
 type WeightedPart = { score: number; weight: number; metric: CanonicalMetricId };
 
+import { analyticalMetricUsable, independentAnalysisCount } from './metric-policy';
+
 function observed(metrics: Record<CanonicalMetricId, UnifiedMetric>, id: CanonicalMetricId): UnifiedMetric | null {
   const metric = metrics[id];
-  return metric && metric.source_count > 0 && metric.display_value !== 'N/A' ? metric : null;
+  return analyticalMetricUsable(metric) ? metric : null;
 }
 
 function component(parts: WeightedPart[]): { score: number; metrics: CanonicalMetricId[] } {
@@ -149,7 +151,7 @@ export class SkillEngine {
 
     const observedConfidences = basedOn.map((id) => metrics[id].confidence).filter((value) => value > 0);
     const averageConfidence = observedConfidences.reduce((sum, value) => sum + value, 0) / Math.max(1, observedConfidences.length);
-    const providerCount = new Set(basedOn.flatMap((id) => metrics[id].sources.map((source) => source.provider))).size;
+    const providerCount = independentAnalysisCount(basedOn.map(id => metrics[id]));
     const confidence = Math.min(status === 'AVAILABLE' ? 0.82 : 0.68, averageConfidence * 0.72 + Math.min(0.12, providerCount * 0.04));
 
     return {

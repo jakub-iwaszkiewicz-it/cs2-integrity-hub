@@ -5,9 +5,11 @@ import { CanonicalMetricId, UnifiedMetric, RankPredictionReport, EvidenceItem } 
 
 const clamp = (value: number, min = 0, max = 100) => Math.min(max, Math.max(min, value));
 
+import { analyticalMetricUsable, independentAnalysisCount } from './metric-policy';
+
 function observed(metrics: Record<CanonicalMetricId, UnifiedMetric>, id: CanonicalMetricId): UnifiedMetric | null {
   const metric = metrics[id];
-  return metric && metric.source_count > 0 && metric.display_value !== 'N/A' ? metric : null;
+  return analyticalMetricUsable(metric) ? metric : null;
 }
 
 function eloToLevel(elo: number): number {
@@ -100,7 +102,7 @@ export class RankPredictor {
     });
 
     const metricConfidence = features.reduce((sum, feature) => sum + metrics[feature.id].confidence, 0) / features.length;
-    const providerCount = new Set(features.flatMap((feature) => metrics[feature.id].sources.map((source) => source.provider))).size;
+    const providerCount = independentAnalysisCount(features.map(feature => metrics[feature.id]));
     const status = features.length >= 6 ? 'AVAILABLE' : 'PARTIAL';
     const confidence = Math.min(status === 'AVAILABLE' ? 0.68 : 0.58, metricConfidence * 0.62 + Math.min(0.1, providerCount * 0.035));
 

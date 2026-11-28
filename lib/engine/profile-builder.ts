@@ -10,6 +10,7 @@ import { RankPredictor } from './rank-predictor';
 import { SmurfDetector } from './smurf-detector';
 import { IntegrityEngine } from './integrity-engine';
 import { confirmedBoolean, banStatuses } from './ban-status';
+import { originKey } from './metric-policy';
 import {
   CanonicalMetricId,
   ExternalSignal,
@@ -83,29 +84,22 @@ function calculateOverallDataConfidence(
   metrics: Record<CanonicalMetricId, ReturnType<typeof StatisticsAggregator.aggregateSingleMetric>>,
   observedMetricCount: number,
   supportedMetricCount: number,
-  results: ProviderFetchResult[]
+  _results: ProviderFetchResult[]
 ): number {
   const observed = Object.values(metrics).filter((metric) => metric.source_count > 0);
   const averageMetricConfidence = observed.length
     ? observed.reduce((sum, metric) => sum + metric.confidence, 0) / observed.length
     : 0;
 
-  const integrationsAttempted = results.filter(
-    (result) => result.player_data_status !== 'INTEGRATION_UNAVAILABLE' && result.player_data_status !== 'NOT_SUPPORTED'
-  ).length;
-  const integrationsWithPlayerData = results.filter(isPlayerDataResult).length;
-  const providerCoverage = integrationsAttempted > 0
-    ? integrationsWithPlayerData / integrationsAttempted
-    : 0;
   const metricCoverage = supportedMetricCount > 0
     ? observedMetricCount / supportedMetricCount
     : 0;
 
   if (!observed.length) {
-    return Number(Math.min(0.45, providerCoverage * 0.45).toFixed(2));
+    return 0;
   }
 
-  const score = averageMetricConfidence * 0.62 + metricCoverage * 0.23 + providerCoverage * 0.15;
+  const score = averageMetricConfidence * 0.75 + metricCoverage * 0.25;
   return Number(Math.min(0.95, Math.max(0, score)).toFixed(2));
 }
 
@@ -130,7 +124,7 @@ function collectExternalSignals(results: ProviderFetchResult[]): ExternalSignal[
 
 function buildSourceLineage(results: ProviderFetchResult[]): SourceLineageSummary[] {
   return results.map((result) => {
-    const originKeys = Array.from(new Set(result.metrics.map((metric) => metric.independence_key || metric.provider)));
+    const originKeys = Array.from(new Set(result.metrics.map(originKey)));
     return {
       provider: result.provider_id,
       source_role: result.source_role,
@@ -244,6 +238,7 @@ export class ProfileBuilder {
       .flatMap((result) => result.metrics);
 
     const unifiedMetrics = StatisticsAggregator.aggregateAll(allRawMetrics);
+    const analysisMetrics = StatisticsAggregator.aggregateForAnalysis(allRawMetrics);
     const metricEntries = Object.values(unifiedMetrics);
     const supportedMetricCount = metricEntries.length;
     const observedMetricCount = metricEntries.filter(
@@ -258,24 +253,29 @@ export class ProfileBuilder {
     // Link-only REFERENCE entries are visible in diagnostics but are not automated feeds.
     const totalQueried = results.filter((result) => result.source_role !== 'REFERENCE').length;
 
-    const skillReport = SkillEngine.analyzeSkill(unifiedMetrics, premierRating, faceitElo);
+    // Context used for heuristics must not be taken from display-only relays or Leetify.
+    const analyticalPremier = finiteNumber(faceitRaw.premier_rating) ?? finiteNumber(steamRaw.premier_rating);
+    const analyticalElo = finiteNumber(faceitRaw.faceit_elo);
+    const analyticalLevel = finiteNumber(faceitRaw.faceit_level);
+    const analyticalMatches = finiteNumber(faceitRaw.total_matches) ?? finiteNumber(steamRaw.total_matches);
+    const skillReport = SkillEngine.analyzeSkill(analysisMetrics, analyticalPremier, analyticalElo);
     const rankPrediction = RankPredictor.predictRank(
-      unifiedMetrics,
-      premierRating,
-      faceitElo,
-      faceitLevel
+      analysisMetrics,
+      analyticalPremier,
+      analyticalElo,
+      analyticalLevel
     );
     const smurfReport = SmurfDetector.analyzeSmurfProbability(
-      unifiedMetrics,
+      analysisMetrics,
       accountAgeYears,
       cs2Hours,
-      totalMatchesCount,
-      premierRating,
+      analyticalMatches,
+      analyticalPremier,
       rankPrediction.analysis_status === 'INSUFFICIENT_DATA' ? null : rankPrediction.expected_premier,
       skillReport.analysis_status === 'INSUFFICIENT_DATA' ? null : skillReport.skill_percentile
     );
     const integrityReport = IntegrityEngine.analyzeIntegrity(
-      unifiedMetrics,
+      analysisMetrics,
       vacBanned,
       communityBanned,
       faceitBanned,
@@ -339,9 +339,7 @@ export class ProfileBuilder {
 
     // Leetify's developer guidelines ask integrations not to store API data.
     // Therefore profiles containing Leetify player data are never cached, even in process memory.
-    const containsLeetifyData = sourceLineage.some(
-      (source) => source.origin_keys.some((origin) => origin.toLowerCase() === 'leetify')
-    );
+    const containsLeetifyData = results.some(result => result.provider_id === 'leetify' || result.source_role === 'RELAY' || result.metrics.some(metric => originKey(metric) === 'leetify'));
     if (!containsLeetifyData) {
       if (profileCache.size >= 128 && !profileCache.has(steamId)) {
         const oldest = profileCache.keys().next().value;

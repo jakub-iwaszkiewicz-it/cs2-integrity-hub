@@ -3,9 +3,11 @@
 
 import { CanonicalMetricId, UnifiedMetric, SmurfReport, SmurfClassification, SmurfHypothesis, EvidenceItem } from '@/lib/types/player';
 
+import { analyticalMetricUsable } from './metric-policy';
+
 function observed(metrics: Record<CanonicalMetricId, UnifiedMetric>, id: CanonicalMetricId): UnifiedMetric | null {
   const metric = metrics[id];
-  return metric && metric.source_count > 0 && metric.display_value !== 'N/A' ? metric : null;
+  return analyticalMetricUsable(metric) ? metric : null;
 }
 
 export class SmurfDetector {

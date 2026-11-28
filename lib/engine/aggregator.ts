@@ -8,6 +8,7 @@ import {
   AgreementLevel,
 } from '@/lib/types/player';
 import { MetricNormalizer } from './normalizer';
+import { originKey, analysisAllowed } from './metric-policy';
 
 const RECENT_WINDOWS = new Set(['last_5', 'last_10', 'last_20', 'last_30', 'recent_season']);
 
@@ -25,9 +26,9 @@ export class StatisticsAggregator {
       // A relay such as reported.gg can expose several upstream origins for the same
       // canonical metric (FACEIT, CSStats, Scope, CSTracker). Preserve one strongest
       // observation per provider+origin pair instead of collapsing the whole relay.
-      const normalizedOrigin = normalized.independence_key || normalized.provider;
+      const normalizedOrigin = originKey(normalized);
       const existingIndex = list.findIndex((item) =>
-        item.provider === normalized.provider && (item.independence_key || item.provider) === normalizedOrigin
+        item.provider === normalized.provider && originKey(item) === normalizedOrigin
       );
       if (existingIndex >= 0) {
         const existing = list[existingIndex];
@@ -45,6 +46,10 @@ export class StatisticsAggregator {
       result[metricId] = this.aggregateSingleMetric(metricId, grouped.get(metricId) || []);
     }
     return result as Record<CanonicalMetricId, UnifiedMetric>;
+  }
+
+  public static aggregateForAnalysis(rawMetrics: RawMetricValue[]): Record<CanonicalMetricId, UnifiedMetric> {
+    return this.aggregateAll(rawMetrics.filter(analysisAllowed));
   }
 
   public static aggregateSingleMetric(metricId: CanonicalMetricId, sources: RawMetricValue[]): UnifiedMetric {
@@ -72,19 +77,19 @@ export class StatisticsAggregator {
       };
     }
 
-    const aggregationCandidates = sources.filter((source) => source.aggregation_allowed !== false);
+    const aggregationCandidates = sources.filter((source) => source.aggregation_allowed !== false && originKey(source) !== 'leetify');
     // Prevent double counting when two websites expose the same underlying telemetry source.
     // Example: csst.at can mirror Leetify values. The strongest observation wins within an independence group.
     const byIndependence = new Map<string, RawMetricValue>();
     for (const source of aggregationCandidates) {
-      const key = source.independence_key || source.provider;
+      const key = originKey(source);
       const current = byIndependence.get(key);
       const score = source.source_reliability * source.confidence * source.methodology_compatibility;
       const currentScore = current ? current.source_reliability * current.confidence * current.methodology_compatibility : -1;
       if (!current || score > currentScore) byIndependence.set(key, source);
     }
     const eligible = Array.from(byIndependence.values());
-    const independentSourceCount = new Set(sources.map((source) => source.independence_key || source.provider)).size;
+    const independentSourceCount = new Set(sources.map((source) => originKey(source))).size;
 
     // A source may explicitly prohibit derived/recalculated values. Preserve its exact value in RAW SOURCES.
     // If no source permits aggregation, display the strongest original observation unchanged.

@@ -19,3 +19,7 @@ Uses observable context such as current/expected rank mismatch, account age, vis
 Official ban signals are factual inputs when returned by integrated authoritative providers. Statistical telemetry can only raise a conservative anomaly signal. Without enough telemetry or a real demo, the engine withholds high-confidence conclusions and does not fabricate suspicious-event timelines.
 
 The legacy smurf_probability field is an uncalibrated score out of 100, not a probability. Pattern labels and confidence values do not establish intent or wrongdoing.
+
+## Refactor work in progress
+
+Dashboard observations and analytical inputs are separated. Explicit analysis or aggregation exclusions and Leetify-origin observations are excluded from the analytical dataset. Origin keys are case-normalized. This conservative code policy does not establish provider authorization. Official ban status is tri-state; missing or malformed responses are unknown, and third-party claims do not establish official status. Live queries remain disabled by default.

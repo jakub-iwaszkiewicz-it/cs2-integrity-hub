@@ -88,3 +88,10 @@ test('unknown official status does not manufacture contradictory evidence', () =
   assert.equal(report.ban_statuses.vac,'UNKNOWN');
   assert.equal(report.contradicting_evidence.some(x=>x.id==='integrity-no-official-record'),false);
 });
+
+const { originKey, analysisAllowed, independentAnalysisCount } = require('../lib/engine/metric-policy.ts');
+test('source origin is normalized consistently',()=>{assert.equal(originKey(observation(40,{independence_key:' FACEIT '})),'faceit')});
+test('case variants of a source do not inflate independence',()=>{const m=metric([observation(40,{independence_key:'FACEIT'}),observation(40,{provider:'reported',independence_key:' faceit '})]);assert.equal(m.independent_source_count,1);assert.equal(independentAnalysisCount([m]),1)});
+test('display-only observations cannot enter analytical aggregation',()=>{const raw=[observation(90,{analysis_allowed:false}),observation(40,{provider:'csstats',independence_key:'csstats'})];assert.equal(A.aggregateForAnalysis(raw).headshot_percentage.value,40)});
+test('protected observations and Leetify mirrors are not analytical inputs',()=>{for(const patch of [{aggregation_allowed:false},{independence_key:' Leetify '},{analysis_allowed:false}]){assert.equal(analysisAllowed(observation(90,patch)),false);assert.equal(A.aggregateForAnalysis([observation(90,patch)]).headshot_percentage.source_count,0)}});
+test('conflicting metrics are not usable for analysis',()=>{const {analyticalMetricUsable}=require('../lib/engine/metric-policy.ts');assert.equal(analyticalMetricUsable(metric([observation(10),observation(90,{provider:'csstats',independence_key:'b'})])),false)});
