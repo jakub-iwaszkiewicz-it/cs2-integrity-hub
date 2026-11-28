@@ -5,6 +5,7 @@ import { listScenarios, getScenario } from '../../../lib/sandbox/scenarios';
 import { SandboxDataSource } from '../../../lib/data-source/sandbox-source';
 import { buildSandboxProfile } from '../../../lib/sandbox/profile-builder';
 import { ProfileDashboard } from '../../../components/ProfileDashboard';
+import { DataQualityLab } from '../../../components/DataQualityLab';
 import { Navbar } from '../../../components/Navbar';
 
 const source = new SandboxDataSource();
@@ -33,7 +34,7 @@ export default function SandboxPage() {
       </div>
       <p className="text-sm text-neutral-400">{getScenario(profile.canonical_id)?.description}</p>
       {error && <p role="alert">{error}</p>}
-      <ProfileDashboard key={profile.canonical_id} profile={profile} activeTab={tab} onSelectTab={setTab} onSearchPlayerB={compare} onRefresh={()=>select(profile.canonical_id)} scenarioOptions={scenarios}/>
+      {tab === 'lab' ? <DataQualityLab /> : <ProfileDashboard key={profile.canonical_id} profile={profile} activeTab={tab} onSelectTab={setTab} onSearchPlayerB={compare} onRefresh={()=>select(profile.canonical_id)} scenarioOptions={scenarios}/>}
     </main>
   </div>;
 }
