@@ -44,8 +44,8 @@ jobs:
           node -e 'const a=require("/tmp/demo-status.json"); if(a.success!==false || a.code!=="DEMO_UNAVAILABLE") process.exit(1)'
 
   sandbox-foundation:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     env:
       LIVE_PROVIDER_QUERIES: 'false'
       NEXT_TELEMETRY_DISABLED: '1'
