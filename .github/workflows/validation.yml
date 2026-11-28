@@ -35,7 +35,7 @@ jobs:
           docker compose build
           docker compose up -d
           trap 'docker compose logs --tail=60; docker compose down' EXIT
-          curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 2 http://127.0.0.1:3000/ > /dev/null
+          curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 2 --connect-timeout 3 --max-time 5 http://127.0.0.1:3000/ > /dev/null
           code=$(curl --silent --show-error -o /tmp/provider-status.json -w '%{http_code}' http://127.0.0.1:3000/api/v1/providers/status)
           test "$code" = 503
           node -e 'const a=require("/tmp/provider-status.json"); if(a.success!==false || a.code!=="LIVE_DISABLED") process.exit(1)'
