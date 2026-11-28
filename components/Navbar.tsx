@@ -37,7 +37,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-neutral-800/80 bg-neutral-950/90 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 min-h-14 flex flex-wrap items-center justify-between gap-2 py-2">
         {/* Zone 1: Single text element wordmark */}
         <div className="flex items-center gap-2">
           <Shield className="w-5 h-5 text-sky-400 shrink-0" />
@@ -50,12 +50,13 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Zone 2: Clean single-line text navigation links */}
-        <nav className="hidden lg:flex items-center gap-6 text-xs font-medium text-neutral-400">
+        <nav aria-label="Dashboard navigation" className="hidden xl:flex items-center gap-3 text-xs font-medium text-neutral-400">
           {navItems.map((item) => {
             const isActive = currentTab === item.id;
             return (
               <button
                 key={item.id}
+                aria-current={currentTab === item.id ? 'page' : undefined}
                 onClick={() => onSelectTab(item.id)}
                 className={`transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-400 ${
                   isActive
@@ -98,12 +99,12 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* Mobile sub-nav scroll bar */}
-      <div className="lg:hidden flex items-center gap-4 px-4 py-2 border-t border-neutral-900 overflow-x-auto text-xs text-neutral-400 no-scrollbar">
+      <div className="xl:hidden flex items-center gap-4 px-4 py-2 border-t border-neutral-900 overflow-x-auto text-xs text-neutral-400 no-scrollbar">
         {navItems.map((item) => (
           <button
             key={`mob-${item.id}`}
             onClick={() => onSelectTab(item.id)}
-            className={`whitespace-nowrap transition-colors ${
+            className={`whitespace-nowrap py-2 px-1 transition-colors ${
               currentTab === item.id ? 'text-sky-400 font-semibold' : 'hover:text-neutral-200'
             }`}
           >
