@@ -22,14 +22,14 @@ export const SkillSection: React.FC<SkillSectionProps> = ({ profile }) => {
             <Target className="w-4 h-4 text-sky-400" />
             <span>Skill & Competitive Rank Fit</span>
           </h2>
-          <p className="text-xs text-neutral-400 mt-0.5">Heuristic analysis runs only when enough real provider metrics are available.</p>
+          <p className="text-xs text-neutral-400 mt-0.5">{profile.is_demo_mode ? 'Heuristic analysis of fictional observations requires sufficient data.' : 'Heuristic analysis runs only when enough real provider metrics are available.'}</p>
         </div>
         <div className="p-6 bg-neutral-900/60 border border-amber-900/40 rounded-xl flex items-start gap-3">
           <Info className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <div className="text-sm font-semibold text-neutral-100">Insufficient observed performance data</div>
             <p className="text-xs text-neutral-400 leading-relaxed">
-              The app deliberately withheld the Skill Index and expected-rank estimate instead of filling missing ADR, K/D, KAST, aim or other inputs with synthetic defaults. Check DATA SOURCES and RAW SOURCES to see which real metrics were returned.
+              {profile.is_demo_mode ? 'This fictional scenario has insufficient observations. Missing inputs remain missing. Inspect RAW SOURCES for the available fixtures.' : 'The app deliberately withheld the Skill Index and expected-rank estimate instead of filling missing ADR, K/D, KAST, aim or other inputs with synthetic defaults. Check DATA SOURCES and RAW SOURCES to see which real metrics were returned.'}
             </p>
           </div>
         </div>
