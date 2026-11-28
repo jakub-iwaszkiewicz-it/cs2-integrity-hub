@@ -33,6 +33,8 @@ export const Navbar: React.FC<NavbarProps> = ({
     { id: 'sources', label: 'Data Sources' },
   ];
 
+  if (synthetic) navItems.push({ id: 'lab', label: 'Data Quality Lab' });
+
   return (
     <header className="sticky top-0 z-40 w-full border-b border-neutral-800/80 bg-neutral-950/90 backdrop-blur-md">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
