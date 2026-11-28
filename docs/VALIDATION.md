@@ -13,3 +13,15 @@ Environment: Linux, Node.js 22.16.0, TypeScript 5.8.3 (preinstalled).
 Test coverage: missing metrics, observed zero, nonfinite and incompatible inputs, scale normalization, source deduplication, independent sources, aggregation exclusions, source conflicts, insufficient evidence, unavailable demo parser, input validation and explicit live-provider opt-in.
 
 No historical archive claims are treated as fresh verification. Scores are uncalibrated heuristics, not proof of player misconduct.
+
+## 2026-11-28 | Local macOS validation (supersedes earlier blocked checks)
+
+Environment: Apple Silicon macOS workstation, Node.js 24.21.0, npm 11.19.0, Git 2.54.0, OpenJDK 27. Results supplied by the project owner from local terminal logs. The tested source baseline was `14ffa92c1c6562767b326ce849191e242e5b68ba` plus the exact dependency manifests included in this update.
+
+- `npm ci --no-fund`: PASS.
+- `npm test`: 15 passed, 0 failed, 0 skipped.
+- `npm run typecheck`: PASS (TypeScript no-emit check).
+- `npm run build`: PASS.
+- Next.js and eslint-config-next updated to 15.5.29; PostCSS 8.5.34 override and compatible audit fixes. Full and production npm audits reported zero known vulnerabilities.
+
+Installation-script coverage warnings remain; no blanket approval was applied. A zero-finding npm audit is a point-in-time dependency check, not a comprehensive security assessment. Browser interaction, runtime HTTP integration, external services and production deployment remain unverified. Linux/Windows clean-install reproducibility has not been demonstrated by this macOS run.
