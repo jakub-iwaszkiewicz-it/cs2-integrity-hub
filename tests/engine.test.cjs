@@ -241,3 +241,52 @@ test('sandbox data source is offline, rejects unknown IDs, and returns fresh pro
     await assert.rejects(source.getProfile('sandbox:atlas',{signal:c.signal}),{name:'AbortError'});
   }finally{global.fetch=original}
 });
+
+test('synthetic match histories have deterministic unique IDs and valid chronological results',()=>{
+  const ids=new Set();let count=0;
+  for(const s of listScenarios()){
+    const p=buildSandboxProfile(s);
+    assert.deepEqual(p.matches,buildSandboxProfile(s).matches);
+    assert.ok(p.matches.length<=(s.matches??0));
+    for(const [i,m] of p.matches.entries()){
+      count++;assert.ok(m.match_id.startsWith(s.id+':match:'));assert.ok(!ids.has(m.match_id));ids.add(m.match_id);
+      assert.equal(m.source,'sandbox-a');assert.ok(Date.parse(m.played_at)<Date.parse(p.fetched_at));
+      if(i)assert.ok(m.played_at<p.matches[i-1].played_at);
+      const [a,b]=m.score.split(':').map(Number);
+      assert.equal(m.result,a>b?'WIN':a<b?'LOSS':'TIE');
+      assert.ok(m.kills>=0&&m.deaths>0&&m.assists>=0);
+      assert.equal(m.kd_ratio,Number((m.kills/m.deaths).toFixed(2)));
+      for(const v of [m.kast,m.hs_percentage])assert.ok(v===null||(v>=0&&v<=100));
+      assert.equal(m.rating,null);assert.equal(m.integrity_anomaly_score,null);
+    }
+  }
+  assert.equal(count,46);
+});
+test('synthetic histories preserve sparse and conflicting data',()=>{
+  const n=buildSandboxProfile(getScenario('sandbox:nova'));
+  assert.equal(n.matches.length,0);assert.equal(n.history_snapshots.length,1);
+  assert.equal(n.history_snapshots[0].skill_score,null);assert.equal(n.history_snapshots[0].aim_score,null);
+  assert.ok(buildSandboxProfile(getScenario('sandbox:echo')).matches.every(m=>m.hs_percentage===null));
+});
+test('latest synthetic snapshot matches current analytical outputs',()=>{
+  let count=0;
+  for(const s of listScenarios()){
+    const p=buildSandboxProfile(s), h=p.history_snapshots[0];count+=p.history_snapshots.length;
+    assert.equal(h.captured_at,p.fetched_at);assert.equal(h.premier_rating,p.premier_rating);
+    assert.equal(h.skill_score,p.skill_report.heuristic_skill_index);
+    assert.equal(h.smurf_probability,p.smurf_report.alternate_account_pattern_score);
+    assert.equal(h.integrity_anomaly,p.integrity_report.anomaly_score);
+    assert.equal(h.expected_premier,p.rank_prediction.expected_premier);
+    for(const [i,row] of p.history_snapshots.entries()){
+      assert.ok(row.snapshot_id.startsWith(s.id+':snapshot:'));
+      if(i)assert.ok(row.captured_at<p.history_snapshots[i-1].captured_at);
+    }
+  }
+  assert.equal(count,16);
+});
+test('synthetic history results are isolated across profile requests',async()=>{
+  const source=new SandboxDataSource(),p=await source.getProfile('sandbox:atlas');
+  p.matches[0].kills=999;p.history_snapshots[0].adr=999;
+  const q=await source.getProfile('sandbox:atlas');
+  assert.notEqual(q.matches[0].kills,999);assert.notEqual(q.history_snapshots[0].adr,999);
+});
