@@ -38,8 +38,9 @@ export interface ProviderFetchResult {
     premier_rating?: number;
     faceit_elo?: number;
     faceit_level?: number;
-    vac_banned?: boolean;
-    community_banned?: boolean;
+    vac_banned?: boolean | null;
+    community_banned?: boolean | null;
+    faceit_banned?: boolean | null;
     ban_count?: number;
     last_match_date?: string;
     [key: string]: any;

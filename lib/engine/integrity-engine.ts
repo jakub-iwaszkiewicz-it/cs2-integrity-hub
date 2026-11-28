@@ -9,6 +9,8 @@ import {
   EvidenceItem,
 } from '@/lib/types/player';
 
+import { banStatuses } from './ban-status';
+
 function observedMetric(
   metrics: Record<CanonicalMetricId, UnifiedMetric>,
   id: CanonicalMetricId
@@ -27,9 +29,9 @@ export class IntegrityEngine {
 
   public static analyzeIntegrity(
     metrics: Record<CanonicalMetricId, UnifiedMetric>,
-    vacBanned: boolean,
-    communityBanned: boolean,
-    faceitBanned: boolean,
+    vacBanned: boolean | null,
+    communityBanned: boolean | null,
+    faceitBanned: boolean | null,
     demoRoundsAnalyzed = 0
   ): IntegrityReport {
     const aim = observedMetric(metrics, 'aim_score');
@@ -192,11 +194,11 @@ export class IntegrityEngine {
       }
     }
 
-    if (!vacBanned && !communityBanned && !faceitBanned) {
+    if (vacBanned === false && communityBanned === false && faceitBanned === false) {
       contradicting.push({
         id: 'integrity-no-official-record',
-        title: 'No official ban signal in integrated providers',
-        description: 'The currently integrated Steam and FACEIT account-status sources did not return an active restriction signal.',
+        title: 'No restriction reported by checked official sources',
+        description: 'All three checked official account-status fields explicitly reported no restriction; this is not proof of fair play.',
         observed_value: 'No integrated ban signal',
         weight: 0.35,
         confidence: 0.8,
@@ -220,8 +222,9 @@ export class IntegrityEngine {
         confidence: 0,
         vac_banned: vacBanned,
         community_banned: communityBanned,
-        economy_banned: false,
+        economy_banned: null,
         faceit_banned: faceitBanned,
+        ban_statuses: banStatuses(vacBanned, communityBanned, faceitBanned),
         demo_coverage_rounds: demoRoundsAnalyzed,
         statistical_aim_anomaly: 0,
         vision_anomaly: 0,
@@ -251,8 +254,9 @@ export class IntegrityEngine {
       confidence: Number(confidence.toFixed(2)),
       vac_banned: vacBanned,
       community_banned: communityBanned,
-      economy_banned: false,
+      economy_banned: null,
       faceit_banned: faceitBanned,
+        ban_statuses: banStatuses(vacBanned, communityBanned, faceitBanned),
       ban_details: vacBanned
         ? 'Steam reports a VAC ban record.'
         : faceitBanned

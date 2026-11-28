@@ -4,6 +4,8 @@ import { ProviderAdapter, ProviderFetchResult } from './types';
 import { MatchSummary, ProviderHealth, RawMetricValue } from '@/lib/types/player';
 import { average, flattenPrimitiveFields, normalizePercent, parseNumeric, pickNumeric, uniqueStrings } from './utils';
 
+import { faceitBanFlag } from '../ban-status';
+
 const BASE_URL = 'https://open.faceit.com/data/v4';
 type AnyRecord = Record<string, any>;
 
@@ -57,25 +59,6 @@ function averageRecent(items: AnyRecord[], aliases: string[]): { value: number; 
   return value === null ? null : { value, key: observedKey, count: values.length };
 }
 
-
-function isBanActive(ban: AnyRecord): boolean {
-  const raw = ban?.ends_at ?? ban?.endsAt;
-  if (raw === null || raw === undefined || raw === '') return true;
-  if (typeof raw === 'number' && Number.isFinite(raw)) {
-    const ms = raw > 1e12 ? raw : raw * 1000;
-    return ms > Date.now();
-  }
-  if (typeof raw === 'string') {
-    const numeric = Number(raw);
-    if (Number.isFinite(numeric) && raw.trim() !== '') {
-      const ms = numeric > 1e12 ? numeric : numeric * 1000;
-      return ms > Date.now();
-    }
-    const parsed = Date.parse(raw);
-    return Number.isFinite(parsed) ? parsed > Date.now() : true;
-  }
-  return true;
-}
 
 function parseFaceitMatches(items: AnyRecord[]): MatchSummary[] {
   return items.slice(0, 20).map((item, index) => {
@@ -180,6 +163,7 @@ export class FaceitProviderAdapter implements ProviderAdapter {
       let lifetime: AnyRecord = {};
       let recentItems: AnyRecord[] = [];
       let bans: AnyRecord[] = [];
+      let faceitBanned: boolean | null = null;
 
       if (playerId) {
         const [lifetimeRes, recentRes, bansRes] = await Promise.allSettled([
@@ -197,8 +181,9 @@ export class FaceitProviderAdapter implements ProviderAdapter {
           recentItems = Array.isArray(body.items) ? body.items : [];
         }
         if (bansRes.status === 'fulfilled' && bansRes.value.ok) {
-          const body = await bansRes.value.json() as AnyRecord;
-          bans = Array.isArray(body.items) ? body.items : [];
+          const body = await bansRes.value.json().catch(() => null) as AnyRecord | null;
+          bans = Array.isArray(body?.items) ? body.items : [];
+          faceitBanned = faceitBanFlag(body);
         }
       }
 
@@ -287,7 +272,6 @@ export class FaceitProviderAdapter implements ProviderAdapter {
         ...recentItems.flatMap((item) => Object.keys(item?.stats ?? {}).map((key) => `recent.${key}`)),
       ];
       const unmappedFields = uniqueStrings(allStatKeys.filter((key) => !mappedKeys.has(key)));
-      const faceitBanned = bans.some(isBanActive);
 
       return {
         provider_id: this.id,

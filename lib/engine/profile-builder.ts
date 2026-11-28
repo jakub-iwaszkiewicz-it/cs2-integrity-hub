@@ -9,6 +9,7 @@ import { SkillEngine } from './skill-engine';
 import { RankPredictor } from './rank-predictor';
 import { SmurfDetector } from './smurf-detector';
 import { IntegrityEngine } from './integrity-engine';
+import { confirmedBoolean, banStatuses } from './ban-status';
 import {
   CanonicalMetricId,
   ExternalSignal,
@@ -234,9 +235,9 @@ export class ProfileBuilder {
       .filter((value): value is number => value !== null && value >= 0);
     const totalMatchesCount = realMatchCounts.length ? Math.max(...realMatchCounts) : null;
 
-    const vacBanned = results.some((result) => Boolean(result.raw_profile.vac_banned));
-    const communityBanned = results.some((result) => Boolean(result.raw_profile.community_banned));
-    const faceitBanned = results.some((result) => Boolean(result.raw_profile.faceit_banned));
+    const vacBanned = confirmedBoolean(steamResult?.raw_profile.vac_banned);
+    const communityBanned = confirmedBoolean(steamResult?.raw_profile.community_banned);
+    const faceitBanned = confirmedBoolean(faceitResult?.raw_profile.faceit_banned);
 
     const allRawMetrics: RawMetricValue[] = results
       .filter(isPlayerDataResult)
@@ -315,6 +316,7 @@ export class ProfileBuilder {
       vac_banned: vacBanned,
       community_banned: communityBanned,
       faceit_banned: faceitBanned,
+      ban_statuses: banStatuses(vacBanned, communityBanned, faceitBanned),
       available_sources_count: availableCount,
       total_queried_sources_count: totalQueried,
       observed_metric_count: observedMetricCount,

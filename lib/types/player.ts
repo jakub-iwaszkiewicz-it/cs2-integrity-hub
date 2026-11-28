@@ -307,15 +307,19 @@ export interface SuspiciousEvent {
   context: string;
 }
 
+export type BanStatus = 'BANNED' | 'NOT_BANNED' | 'UNKNOWN';
+export interface BanStatuses { vac: BanStatus; community: BanStatus; faceit: BanStatus; }
+
 export interface IntegrityReport {
   analysis_status: AnalysisStatus;
   anomaly_score: number;
   classification: IntegrityClassification;
   confidence: number;
-  vac_banned: boolean;
-  community_banned: boolean;
-  economy_banned: boolean;
-  faceit_banned: boolean;
+  vac_banned: boolean | null;
+  community_banned: boolean | null;
+  economy_banned: boolean | null;
+  faceit_banned: boolean | null;
+  ban_statuses: BanStatuses;
   ban_details?: string;
   demo_coverage_rounds: number;
   statistical_aim_anomaly: number;
@@ -402,9 +406,10 @@ export interface UnifiedPlayerProfile {
   faceit_nickname: string | null;
   faceit_level: number | null;
   faceit_elo: number | null;
-  vac_banned: boolean;
-  community_banned: boolean;
-  faceit_banned: boolean;
+  vac_banned: boolean | null;
+  community_banned: boolean | null;
+  faceit_banned: boolean | null;
+  ban_statuses: BanStatuses;
 
   available_sources_count: number;
   total_queried_sources_count: number;

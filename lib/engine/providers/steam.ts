@@ -3,6 +3,7 @@
 import { ProviderAdapter, ProviderFetchResult } from './types';
 import { ProviderHealth } from '@/lib/types/player';
 import { flattenPrimitiveFields } from './utils';
+import { steamBanFlags } from '../ban-status';
 
 const STEAM_API = 'https://api.steampowered.com';
 const CS2_APP_ID = 730;
@@ -76,21 +77,20 @@ export class SteamProviderAdapter implements ProviderAdapter {
       const player = profileBody.response?.players?.[0] as AnyRecord | undefined;
       if (!player) return this.empty(start, now, 404, 'CONNECTED', 'Steam profile not found or unavailable.');
 
-      let vacBanned = false;
-      let communityBanned = false;
+      let vacBanned: boolean | null = null;
+      let communityBanned: boolean | null = null;
       let banCount = 0;
       let steamLevel: number | undefined;
       let cs2Hours: number | undefined;
       let statsRaw: Record<string, number> = {};
 
       if (bansSettled.status === 'fulfilled' && bansSettled.value.ok) {
-        const body = await bansSettled.value.json() as AnyRecord;
-        const ban = body.players?.[0];
-        if (ban) {
-          vacBanned = Boolean(ban.VACBanned);
-          communityBanned = Boolean(ban.CommunityBanned);
-          banCount = Number(ban.NumberOfVACBans ?? 0) + Number(ban.NumberOfGameBans ?? 0);
-        }
+        const body = await bansSettled.value.json().catch(() => null) as AnyRecord | null;
+        const flags = steamBanFlags(body, steamId);
+        vacBanned = flags.vac;
+        communityBanned = flags.community;
+        const ban = Array.isArray(body?.players) ? body!.players.find((row: AnyRecord) => row?.SteamId === steamId) : undefined;
+        if (ban) banCount = Number(ban.NumberOfVACBans ?? 0) + Number(ban.NumberOfGameBans ?? 0);
       }
 
       if (levelSettled.status === 'fulfilled' && levelSettled.value.ok) {
@@ -187,7 +187,7 @@ export class SteamProviderAdapter implements ProviderAdapter {
       const avatar = findCdata('avatarFull') || '';
       const customUrl = findCdata('customURL') || undefined;
       const profileUrl = findCdata('steamID64') ? `https://steamcommunity.com/profiles/${steamId}` : `https://steamcommunity.com/profiles/${steamId}`;
-      const vacBanned = findText('vacBanned') === '1';
+      const vacBanned = null; // Public XML is not authoritative ban verification.
       const privacy = findText('privacyState');
       const raw = { nickname, avatar, vacBanned, privacy };
 
@@ -200,7 +200,7 @@ export class SteamProviderAdapter implements ProviderAdapter {
         http_status: 200,
         latency_ms: Date.now() - start,
         fetched_at: now,
-        raw_profile: { nickname, avatar_url: avatar, profile_url: customUrl ? `https://steamcommunity.com/id/${encodeURIComponent(customUrl)}/` : profileUrl, steam_vanity: customUrl, vac_banned: vacBanned, community_banned: false },
+        raw_profile: { nickname, avatar_url: avatar, profile_url: customUrl ? `https://steamcommunity.com/id/${encodeURIComponent(customUrl)}/` : profileUrl, steam_vanity: customUrl, vac_banned: vacBanned, community_banned: null },
         metrics: [],
         matches: [],
         raw_field_count: Object.keys(raw).length,

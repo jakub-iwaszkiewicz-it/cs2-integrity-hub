@@ -10,8 +10,8 @@ interface PlayerHeaderProps {
 
 export const PlayerHeader: React.FC<PlayerHeaderProps> = ({ profile }) => {
   const [copied, setCopied] = useState(false);
-  const steamProvider = profile.provider_statuses.find((provider) => provider.id === 'steam');
-  const steamBanDataAvailable = steamProvider?.player_data_status === 'DATA_AVAILABLE' || steamProvider?.player_data_status === 'PARTIAL_DATA';
+  const steamBanDataAvailable = profile.vac_banned === false && profile.community_banned === false;
+  const allBanDataAvailable = steamBanDataAvailable && profile.faceit_banned === false;
   const knownBanCount = Number(profile.vac_banned) + Number(profile.community_banned) + Number(profile.faceit_banned);
 
   const handleCopyId = () => {
@@ -112,7 +112,7 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({ profile }) => {
         <div className="flex-1 sm:flex-none px-4 py-3 bg-neutral-950/80 border border-neutral-800 rounded-lg min-w-[150px]">
           <div className="text-[11px] font-mono text-neutral-400 uppercase tracking-wider">Ban Signals</div>
           <div className="mt-1 text-sm font-semibold font-mono">
-            {knownBanCount > 0 ? <span className="text-red-400">{knownBanCount} integrated signal{knownBanCount === 1 ? '' : 's'}</span> : steamBanDataAvailable ? <span className="text-emerald-400">None reported</span> : <span className="text-neutral-400">Verification partial</span>}
+            {knownBanCount > 0 ? <span className="text-red-400">{knownBanCount} integrated signal{knownBanCount === 1 ? '' : 's'}</span> : allBanDataAvailable ? <span className="text-emerald-400">None reported</span> : <span className="text-neutral-400">Verification partial</span>}
           </div>
           <div className="text-[10px] text-neutral-500 font-mono mt-0.5">VAC · Community · FACEIT</div>
         </div>

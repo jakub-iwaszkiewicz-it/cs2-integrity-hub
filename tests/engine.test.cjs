@@ -64,3 +64,27 @@ test('invalid percentage observations and invalid quality are excluded', () => {
   for (const confidence of [NaN, -1, 0, 2]) assert.equal(metric([observation(50,{confidence})]).source_count, 0);
 });
 test('valid observed one percent stays one percent', () => assert.equal(metric([observation(1)]).value, 1));
+
+const { confirmedBoolean, steamBanFlags, faceitBanFlag, banStatuses } = require('../lib/engine/ban-status.ts');
+test('ban status distinguishes confirmed false and unknown', () => {
+  assert.equal(confirmedBoolean('false'), null);
+  assert.deepEqual(banStatuses(true, false, null), {vac:'BANNED',community:'NOT_BANNED',faceit:'UNKNOWN'});
+});
+test('Steam ban response must contain the requested account and strict booleans', () => {
+  const id = 'synthetic-account';
+  assert.deepEqual(steamBanFlags(null,id), {vac:null,community:null});
+  assert.deepEqual(steamBanFlags({players:[{SteamId:'other',VACBanned:true}]},id), {vac:null,community:null});
+  assert.deepEqual(steamBanFlags({players:[{SteamId:id,VACBanned:false,CommunityBanned:true}]},id), {vac:false,community:true});
+  assert.deepEqual(steamBanFlags({players:[{SteamId:id,VACBanned:'false'}]},id), {vac:null,community:null});
+});
+test('FACEIT absent or malformed ban data remains unknown', () => {
+  for(const data of [null,{}, {items:[{}]}, {items:[{ends_at:'invalid'}]}]) assert.equal(faceitBanFlag(data,1000),null);
+  assert.equal(faceitBanFlag({items:[]},1000),false);
+  assert.equal(faceitBanFlag({items:[{ends_at:2}]},1000),true);
+  assert.equal(faceitBanFlag({items:[{ends_at:1}]},2000),false);
+});
+test('unknown official status does not manufacture contradictory evidence', () => {
+  const report = I.analyzeIntegrity(A.aggregateAll([]),null,null,null);
+  assert.equal(report.ban_statuses.vac,'UNKNOWN');
+  assert.equal(report.contradicting_evidence.some(x=>x.id==='integrity-no-official-record'),false);
+});
