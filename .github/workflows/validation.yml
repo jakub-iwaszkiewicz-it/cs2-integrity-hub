@@ -62,3 +62,13 @@ jobs:
           test -f apps/portfolio-demo/out/index.html
           test ! -d apps/portfolio-demo/out/api
           if grep -R -l -E 'STEAM_API_KEY|FACEIT_API_KEY|/api/v1/players/' apps/portfolio-demo/out; then exit 1; fi
+      - name: Scan static bundle
+        run: node tools/check-sandbox-bundle.cjs
+      - name: Install isolated browser test tools
+        run: npm install --prefix tools/e2e --ignore-scripts --no-audit --no-fund
+      - name: Install Chromium and WebKit
+        working-directory: tools/e2e
+        run: npx --no-install playwright install --with-deps chromium webkit
+      - name: Browser end-to-end tests
+        working-directory: tools/e2e
+        run: npm test
