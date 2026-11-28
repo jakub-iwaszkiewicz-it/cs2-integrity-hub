@@ -1,0 +1,15 @@
+node_modules/
+.next/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+.cs2hub.pid
+.cs2hub.log
+
+*.tsbuildinfo
+*.zip
+*.key
+*.pem

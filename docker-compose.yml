@@ -1,0 +1,17 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      NODE_ENV: production
+      LIVE_PROVIDER_QUERIES: ${LIVE_PROVIDER_QUERIES:-false}
+      CSREP_API_KEY: ${CSREP_API_KEY:-}
+      STEAMSETS_API_KEY: ${STEAMSETS_API_KEY:-}
+      STEAM_API_KEY: ${STEAM_API_KEY:-}
+      FACEIT_API_KEY: ${FACEIT_API_KEY:-}
+      LEETIFY_API_KEY: ${LEETIFY_API_KEY:-}
+      PROVIDER_CACHE_TTL_SECONDS: ${PROVIDER_CACHE_TTL_SECONDS:-900}
+    restart: unless-stopped

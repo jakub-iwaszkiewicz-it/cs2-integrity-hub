@@ -1,0 +1,21 @@
+# Analytical Engines
+
+These engines are explainable heuristics. They are not trained or population-calibrated ML models.
+
+## Skill
+
+Uses only observed canonical metrics. It requires a minimum number of core observations before producing a score. Otherwise it returns `INSUFFICIENT_DATA`.
+
+## Expected Rank
+
+Maps a set of observed performance signals to bounded Premier/FACEIT estimates. Confidence is intentionally capped because the project does not yet contain a representative training dataset.
+
+## Smurf Pattern
+
+Uses observable context such as current/expected rank mismatch, account age, visible hours, real match count and advanced mechanics when available. It reports pattern compatibility, not intent as fact.
+
+## Integrity
+
+Official ban signals are factual inputs when returned by integrated authoritative providers. Statistical telemetry can only raise a conservative anomaly signal. Without enough telemetry or a real demo, the engine withholds high-confidence conclusions and does not fabricate suspicious-event timelines.
+
+The legacy smurf_probability field is an uncalibrated score out of 100, not a probability. Pattern labels and confidence values do not establish intent or wrongdoing.
