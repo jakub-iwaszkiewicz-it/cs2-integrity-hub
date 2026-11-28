@@ -17,7 +17,7 @@ function observedMetric(
   id: CanonicalMetricId
 ): number | null {
   const metric = metrics[id];
-  if (!analyticalMetricUsable(metric) || metric.confidence < 0.5 || !metric.sources.some(source => source.sample_size !== null && source.sample_size >= 10)) return null;
+  if (!analyticalMetricUsable(metric) || metric.confidence < 0.5 || !metric.sources.every(source => source.sample_size !== null && Number.isSafeInteger(source.sample_size) && source.sample_size >= 10)) return null;
   return metric.value;
 }
 
