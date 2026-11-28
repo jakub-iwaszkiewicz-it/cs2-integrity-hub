@@ -25,7 +25,7 @@ export const SmurfSection: React.FC<SmurfSectionProps> = ({ profile }) => {
           <Info className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <div className="text-sm font-semibold text-neutral-100">Insufficient data for a alternate-account pattern score</div>
-            <p className="text-xs text-neutral-400 leading-relaxed">The app withheld the score instead of treating missing hours, match volume, rank or performance metrics as evidence. Add real provider coverage and refresh the profile.</p>
+            <p className="text-xs text-neutral-400 leading-relaxed">{profile.is_demo_mode ? 'This fictional scenario has insufficient data. Missing context is not evidence.' : 'The app withheld the score instead of treating missing hours, match volume, rank or performance metrics as evidence. Add real provider coverage and refresh the profile.'}</p>
           </div>
         </div>
       </div>
@@ -87,7 +87,7 @@ export const SmurfSection: React.FC<SmurfSectionProps> = ({ profile }) => {
                 'Fresh account registration exhibiting advanced counter-strafing, pre-aim, and crosshair placement consistent with competitive FPS transition.'}
               {smurf_report.hypothesis === 'NO CLEAR PATTERN' && 'No clear pattern is supported by the available context.'}
               {smurf_report.hypothesis === 'INSUFFICIENT DATA' &&
-                'Available real provider data is insufficient for a responsible heuristic score.'}
+                (profile.is_demo_mode ? 'Available synthetic observations are insufficient for a heuristic score.' : 'Available real provider data is insufficient for a responsible heuristic score.')}
             </p>
           </div>
 
