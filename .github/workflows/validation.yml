@@ -65,7 +65,7 @@ jobs:
       - name: Scan static bundle
         run: node tools/check-sandbox-bundle.cjs
       - name: Install isolated browser test tools
-        run: npm install --prefix tools/e2e --ignore-scripts --no-audit --no-fund
+        run: npm ci --prefix tools/e2e --ignore-scripts --no-audit --no-fund
       - name: Install Chromium and WebKit
         working-directory: tools/e2e
         run: npx --no-install playwright install --with-deps chromium webkit
