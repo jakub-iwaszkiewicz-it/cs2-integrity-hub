@@ -57,9 +57,9 @@ export const IntegritySection: React.FC<IntegritySectionProps> = ({ profile }) =
       </div>
 
       {/* Anomaly Dashboard Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Overall Anomaly Score & Official Bans */}
-        <div className="lg:col-span-4 p-5 bg-neutral-900/60 border border-neutral-800 rounded-xl space-y-5 flex flex-col justify-between">
+        <div className="lg:col-span-4 p-5 bg-neutral-900/60 border border-neutral-800 rounded-xl space-y-5 flex flex-col">
           <div>
             <div className="text-xs font-mono text-neutral-400 uppercase tracking-wider">
               Integrity Anomaly Score
@@ -82,7 +82,7 @@ export const IntegritySection: React.FC<IntegritySectionProps> = ({ profile }) =
 
           {/* Official Bans Status */}
           <div className="p-3.5 bg-neutral-950 border border-neutral-800 rounded-lg space-y-2">
-            <div className="text-[10px] font-mono text-neutral-500 uppercase tracking-wider">
+            <div className="text-xs font-mono text-neutral-400 uppercase tracking-wider">
               {profile.is_demo_mode ? 'Simulated account records' : 'Authoritative Ban Records'}
             </div>
             <div className="space-y-1.5 text-xs font-mono">
@@ -115,7 +115,7 @@ export const IntegritySection: React.FC<IntegritySectionProps> = ({ profile }) =
             </div>
           </div>
 
-          <div className="text-[11px] font-mono text-neutral-500 pt-2 border-t border-neutral-800 flex justify-between">
+          <div className="text-[11px] font-mono text-neutral-400 pt-2 border-t border-neutral-800 flex justify-between">
             <span>Model: {integrity_report.model_version}</span>
             <span>Data quality: {(integrity_report.confidence * 100).toFixed(0)}/100</span>
           </div>
@@ -126,40 +126,40 @@ export const IntegritySection: React.FC<IntegritySectionProps> = ({ profile }) =
           {/* Telemetry Sub-anomaly meters */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="p-3.5 bg-neutral-900/60 border border-neutral-800 rounded-lg space-y-1">
-              <div className="text-[10px] font-mono text-neutral-400 flex items-center gap-1.5">
-                <Crosshair className="w-3.5 h-3.5 text-neutral-500" />
+              <div className="text-xs font-mono text-neutral-400 flex items-center gap-1.5">
+                <Crosshair className="w-3.5 h-3.5 text-neutral-400" />
                 <span>Aim Mechanics Anomaly</span>
               </div>
               <div className="text-xl font-bold font-mono text-white">
                 {integrity_report.statistical_aim_anomaly === null ? 'N/A' : integrity_report.statistical_aim_anomaly + '/100'}
               </div>
-              <div className="text-[10px] font-mono text-neutral-500">
+              <div className="text-xs font-mono text-neutral-400">
                 Provider aim telemetry only
               </div>
             </div>
 
             <div className="p-3.5 bg-neutral-900/60 border border-neutral-800 rounded-lg space-y-1">
-              <div className="text-[10px] font-mono text-neutral-400 flex items-center gap-1.5">
-                <Eye className="w-3.5 h-3.5 text-neutral-500" />
+              <div className="text-xs font-mono text-neutral-400 flex items-center gap-1.5">
+                <Eye className="w-3.5 h-3.5 text-neutral-400" />
                 <span>Vision & Line of Sight</span>
               </div>
               <div className="text-xl font-bold font-mono text-white">
                 {integrity_report.vision_anomaly === null ? 'N/A' : integrity_report.vision_anomaly + '/100'}
               </div>
-              <div className="text-[10px] font-mono text-neutral-500">
+              <div className="text-xs font-mono text-neutral-400">
                 Requires real DEM evidence
               </div>
             </div>
 
             <div className="p-3.5 bg-neutral-900/60 border border-neutral-800 rounded-lg space-y-1">
-              <div className="text-[10px] font-mono text-neutral-400 flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-neutral-500" />
+              <div className="text-xs font-mono text-neutral-400 flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-neutral-400" />
                 <span>Longitudinal Consistency</span>
               </div>
               <div className="text-xl font-bold font-mono text-white">
                 {integrity_report.consistency_anomaly === null ? 'N/A' : integrity_report.consistency_anomaly + '/100'}
               </div>
-              <div className="text-[10px] font-mono text-neutral-500">
+              <div className="text-xs font-mono text-neutral-400">
                 Provider statistical context
               </div>
             </div>
@@ -182,11 +182,11 @@ export const IntegritySection: React.FC<IntegritySectionProps> = ({ profile }) =
                     <div className="flex items-center justify-between font-mono">
                       <div className="flex items-center gap-2">
                         <span className="text-amber-400 font-semibold">{evt.event_type}</span>
-                        <span className="text-neutral-500 text-[11px]">
+                        <span className="text-neutral-400 text-[11px]">
                           Round {evt.round} ({evt.timestamp})
                         </span>
                       </div>
-                      <span className="text-[10px] text-neutral-400">
+                      <span className="text-xs text-neutral-400">
                         Severity: <strong className="text-neutral-200">{evt.severity}</strong> · {(evt.confidence * 100).toFixed(0)}% conf
                       </span>
                     </div>
@@ -195,14 +195,14 @@ export const IntegritySection: React.FC<IntegritySectionProps> = ({ profile }) =
                       {evt.description}
                     </p>
 
-                    <div className="text-[10px] font-mono text-neutral-500 pt-1 flex items-center justify-between">
+                    <div className="text-xs font-mono text-neutral-400 pt-1 flex items-center justify-between">
                       <span>Context: {evt.context}</span>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="p-4 bg-neutral-950 border border-dashed border-neutral-800 rounded-lg text-center text-xs font-mono text-neutral-500">
+              <div className="p-4 bg-neutral-950 border border-dashed border-neutral-800 rounded-lg text-center text-xs font-mono text-neutral-400">
                 No real DEM event timeline is available for this profile. Provider statistics alone do not generate synthetic suspicious events.
               </div>
             )}
