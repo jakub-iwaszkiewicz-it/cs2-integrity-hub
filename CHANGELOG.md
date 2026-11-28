@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 - Portfolio Release & Interactive Sandbox (release candidate)
+
+- Add a separate static Next.js target and shared dashboard, with local LIVE disabled by default.
+- Add six deterministic fictional scenarios, 46 illustrative matches and 16 historical snapshots.
+- Add profile comparison, raw source inspection and the interactive Data Quality Lab using real aggregation logic.
+- Improve responsive presentation, keyboard focus and reduced-motion support.
+- Add locked Playwright tooling and Chromium/WebKit browser checks; scan the static export for forbidden markers.
+- Verified application baseline 231386d: 71 unit/regression tests and 20 E2E executions passed. See docs/VALIDATION.md.
+- Prepare manual-only static Pages workflow; no publication, real provider validation or DEM parsing is claimed.
+
 ## 0.5.3 - Correctness & Safety (release candidate)
 
 - Validate numeric observations, metric quality and individual Steam account IDs.
