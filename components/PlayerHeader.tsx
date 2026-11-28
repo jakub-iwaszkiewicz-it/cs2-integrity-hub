@@ -14,10 +14,12 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({ profile }) => {
   const allBanDataAvailable = steamBanDataAvailable && profile.faceit_banned === false;
   const knownBanCount = Number(profile.vac_banned) + Number(profile.community_banned) + Number(profile.faceit_banned);
 
-  const handleCopyId = () => {
-    navigator.clipboard.writeText(profile.steam_id);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopyId = async () => {
+    try {
+      await navigator.clipboard.writeText(profile.steam_id);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { setCopied(false); }
   };
 
   const avatarFallback = profile.nickname?.trim()?.charAt(0)?.toUpperCase() || '?';
@@ -26,7 +28,7 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({ profile }) => {
     <div className="p-5 sm:p-6 bg-neutral-900/60 border border-neutral-800 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
       <div className="flex items-start sm:items-center gap-4">
         <div className="relative shrink-0">
-          {profile.avatar_url ? (
+          {!profile.is_demo_mode && profile.avatar_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={profile.avatar_url}
@@ -40,7 +42,7 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({ profile }) => {
             </div>
           )}
 
-          {profile.vac_banned || profile.community_banned ? (
+          {profile.is_demo_mode ? null : profile.vac_banned || profile.community_banned ? (
             <span className="absolute -bottom-1.5 -right-1.5 p-1 bg-red-950 border border-red-700 text-red-400 rounded-md" title="Valve ban signal reported">
               <ShieldAlert className="w-3.5 h-3.5" />
             </span>
@@ -64,19 +66,19 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({ profile }) => {
           </div>
 
           <div className="flex items-center gap-2 text-xs font-mono text-neutral-400">
-            <span>SteamID64:</span>
+            <span>{profile.is_demo_mode ? 'Scenario:' : 'SteamID64:'}</span>
             <span className="text-neutral-200 select-all">{profile.steam_id}</span>
-            <button onClick={handleCopyId} className="p-1 hover:text-white transition-colors rounded hover:bg-neutral-800" title="Copy SteamID64">
+            <button onClick={handleCopyId} className="p-1 hover:text-white transition-colors rounded hover:bg-neutral-800" title="Copy identifier">
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-xs text-neutral-400 pt-0.5">
-            <a href={profile.profile_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-sky-400 transition-colors">
+            {!profile.is_demo_mode && profile.profile_url && (<a href={profile.profile_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-sky-400 transition-colors">
               <span>Steam Community</span><ExternalLink className="w-3 h-3" />
-            </a>
+            </a>)}
 
-            {profile.faceit_nickname && (
+            {!profile.is_demo_mode && profile.faceit_nickname && (
               <>
                 <span className="text-neutral-600">·</span>
                 <a href={`https://www.faceit.com/en/players/${encodeURIComponent(profile.faceit_nickname)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-amber-400 transition-colors">
@@ -110,9 +112,9 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({ profile }) => {
         </div>
 
         <div className="flex-1 sm:flex-none px-4 py-3 bg-neutral-950/80 border border-neutral-800 rounded-lg min-w-[150px]">
-          <div className="text-[11px] font-mono text-neutral-400 uppercase tracking-wider">Ban Signals</div>
+          <div className="text-[11px] font-mono text-neutral-400 uppercase tracking-wider">{profile.is_demo_mode ? 'Simulated restrictions' : 'Ban Signals'}</div>
           <div className="mt-1 text-sm font-semibold font-mono">
-            {knownBanCount > 0 ? <span className="text-red-400">{knownBanCount} integrated signal{knownBanCount === 1 ? '' : 's'}</span> : allBanDataAvailable ? <span className="text-emerald-400">None reported</span> : <span className="text-neutral-400">Verification partial</span>}
+            {knownBanCount > 0 ? <span className="text-red-400">{knownBanCount} {profile.is_demo_mode ? 'simulated' : 'integrated'} signal{knownBanCount === 1 ? '' : 's'}</span> : allBanDataAvailable ? <span className="text-emerald-400">None reported</span> : <span className="text-neutral-400">Verification partial</span>}
           </div>
           <div className="text-[10px] text-neutral-500 font-mono mt-0.5">VAC · Community · FACEIT</div>
         </div>
