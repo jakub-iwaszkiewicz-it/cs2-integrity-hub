@@ -74,3 +74,64 @@ test('skip link and reduced motion',async({page})=>{
 test('static export exposes no API',async({request})=>{
   const res=await request.get(home+'api/v1/providers/status');expect(res.status()).toBe(404);
 });
+
+test('canonical skill index agrees across summary detail and comparison',async({page})=>{
+  const index=page.getByTestId('skill-index-value');
+  await expect(index).toHaveText(/63\s*\/\s*100/);
+  await tab(page,'Skill Engine');
+  await expect(page.getByText('63/100',{exact:true})).toBeVisible();
+  await tab(page,'Compare');
+  await page.getByLabel('Second synthetic profile').selectOption('sandbox:vector');
+  await page.getByRole('button',{name:'Compare',exact:true}).last().click();
+  const row=page.getByRole('row').filter({has:page.getByRole('rowheader',{name:'Heuristic Skill Index',exact:true})});
+  await expect(row.getByRole('cell').first()).toHaveText('63');
+  await page.getByRole('button',{name:'NOVA',exact:true}).click();
+  await expect(page.getByTestId('skill-index-value')).toHaveCount(0);
+});
+test('radar labels fit the actual SVG in skill and comparison',async({page})=>{
+  async function check(){
+    const radar=page.getByRole('img',{name:/Radar chart:/});
+    await expect(radar).toBeVisible();
+    const result=await radar.evaluate(svg=>{
+      const v=svg.viewBox.baseVal;
+      return {width:svg.getBoundingClientRect().width,labels:Array.from(svg.querySelectorAll('text')).map(t=>{
+        const b=t.getBBox();return {text:t.textContent,inside:b.x>=v.x&&b.y>=v.y&&b.x+b.width<=v.x+v.width&&b.y+b.height<=v.y+v.height};
+      })};
+    });
+    expect(result.width).toBeGreaterThan(250);
+    expect(result.labels).toHaveLength(5);
+    expect(result.labels.every(l=>l.inside)).toBe(true);
+    expect(result.labels.some(l=>l.text.includes('Consistency'))).toBe(true);
+  }
+  await tab(page,'Skill Engine');
+  await check();
+  await page.setViewportSize({width:390,height:844});
+  await check();
+  await page.setViewportSize({width:1280,height:900});
+  await tab(page,'Compare');
+  await page.getByLabel('Second synthetic profile').selectOption('sandbox:vector');
+  await page.getByRole('button',{name:'Compare',exact:true}).last().click();
+  await check();
+});
+test('synthetic diagnostics do not imply live transport or API availability',async({page})=>{
+  await tab(page,'Data Sources');
+  await expect(page.getByText('No network timing',{exact:true})).toHaveCount(2);
+  await expect(page.getByText(/LOCAL FIXTURE/)).toHaveCount(2);
+  await expect(page.getByText(/LINK OUT/)).toHaveCount(0);
+  await tab(page,'Raw Sources');
+  await expect(page.getByText(/OFFLINE FIXTURE/)).toBeVisible();
+  await tab(page,'Demo Analyzer');
+  await expect(page.getByText('STATUS: OFFLINE SANDBOX / NO API')).toBeVisible();
+  await expect(page.getByText(/501 API/)).toHaveCount(0);
+});
+test('lab native range responds to keyboard and recomputes results',async({page})=>{
+  await tab(page,'Data Quality Lab');
+  const a=page.getByRole('group',{name:'Synthetic source A'}).getByRole('slider').first();
+  await expect(a).toHaveValue('55');
+  await a.focus();await page.keyboard.press('ArrowRight');
+  await expect(a).toHaveValue('56');
+  await expect(page.getByText('60.5%',{exact:true})).toHaveCount(2);
+  await page.getByRole('button',{name:'Reset experiment'}).click();
+  await expect(a).toHaveValue('55');
+  await expect(page.getByText('60.0%',{exact:true})).toHaveCount(2);
+});
