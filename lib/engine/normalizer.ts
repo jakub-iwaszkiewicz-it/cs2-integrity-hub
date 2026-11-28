@@ -164,6 +164,14 @@ export class MetricNormalizer {
       normalized = raw.raw_value * 100;
     }
 
+    // Chart scales are not physical bounds (e.g. K/D can exceed 4).
+    const bounded = spec.unit === '%' || spec.unit === 'score (0-100)';
+    if (!Number.isFinite(normalized) || (bounded && (normalized < 0 || normalized > 100))) {
+      return { ...raw, normalized_value: NaN };
+    }
+    if (['ratio', 'ms', '°'].includes(spec.unit) && normalized < 0) {
+      return { ...raw, normalized_value: NaN };
+    }
     return { ...raw, normalized_value: Number(normalized.toFixed(3)) };
   }
 }

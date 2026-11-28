@@ -1,10 +1,7 @@
+import { parseStrictNumeric } from '../input-validation';
+
 export function parseNumeric(value: unknown): number | null {
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
-  if (typeof value !== 'string') return null;
-  const cleaned = value.trim().replace(/,/g, '').replace(/%/g, '');
-  if (!cleaned) return null;
-  const parsed = Number.parseFloat(cleaned);
-  return Number.isFinite(parsed) ? parsed : null;
+  return parseStrictNumeric(value);
 }
 
 function normalizeKey(value: string): string {

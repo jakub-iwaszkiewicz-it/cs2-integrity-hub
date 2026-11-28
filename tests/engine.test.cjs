@@ -32,3 +32,35 @@ test('missing context cannot generate smurf pattern score',()=>{const r=S.analyz
 test('demo analysis is explicitly unavailable',()=>assert.equal(D.IMPLEMENTATION_STATUS,'REQUIRES_LOCAL_WORKER'));
 test('lookup validation rejects bad input',()=>{for(const v of ['',null,{},'a'.repeat(257),'a\n'])assert.equal(validLookup(v),false);assert.equal(validLookup('sample-query'),true)});
 test('provider opt-in requires exact true',()=>{const old=process.env.LIVE_PROVIDER_QUERIES;try{delete process.env.LIVE_PROVIDER_QUERIES;assert.equal(liveQueriesEnabled(),false);process.env.LIVE_PROVIDER_QUERIES='1';assert.equal(liveQueriesEnabled(),false);process.env.LIVE_PROVIDER_QUERIES='true';assert.equal(liveQueriesEnabled(),true)}finally{if(old===undefined)delete process.env.LIVE_PROVIDER_QUERIES;else process.env.LIVE_PROVIDER_QUERIES=old}});
+
+const { parseStrictNumeric, steamAccountTo64, isIndividualSteam64 } = require('../lib/engine/input-validation.ts');
+const { IdentityResolver } = require('../lib/engine/identity-resolver.ts');
+test('strict numeric parser rejects malformed fields', () => {
+  for (const v of ['42abc', '1,2', '12%%', '0x10', '', Infinity, NaN, null]) assert.equal(parseStrictNumeric(v), null);
+});
+test('strict numeric parser preserves supported decimal values', () => {
+  for (const [v, expected] of [['1%',1], ['1,234.5',1234.5], ['-.5',-.5], ['1e2',100], [0,0]]) assert.equal(parseStrictNumeric(v), expected);
+});
+test('Steam account IDs enforce unsigned 32-bit bounds', () => {
+  assert.equal(steamAccountTo64(0n), null);
+  assert.equal(steamAccountTo64(4294967296n), null);
+  assert.equal(steamAccountTo64(4294967295n), '76561202255233023');
+  assert.equal(isIndividualSteam64('76561202255233023'), true);
+  assert.equal(isIndividualSteam64('76561202255233024'), false);
+});
+test('direct identity resolution accepts upper range and rejects invalid IDs', async () => {
+  assert.equal((await IdentityResolver.resolve('76561202255233023')).canonical_steam_id, '76561202255233023');
+  assert.equal((await IdentityResolver.resolve('76561202255233024')).canonical_steam_id, '');
+  assert.equal((await IdentityResolver.resolve('https://steamcommunity.com/profiles/76561202255233023')).canonical_steam_id, '76561202255233023');
+});
+test('Steam2 and Steam3 reject overflow and malformed brackets', () => {
+  assert.equal(IdentityResolver.steam2ToSteam64('STEAM_1:1:2147483648'), null);
+  assert.equal(IdentityResolver.steam3ToSteam64('[U:1:4294967296]'), null);
+  assert.equal(IdentityResolver.steam3ToSteam64('[U:1:1'), null);
+  assert.equal(IdentityResolver.steam3ToSteam64('[U:1:1]'), '76561197960265729');
+});
+test('invalid percentage observations and invalid quality are excluded', () => {
+  for (const value of [-1, 101]) assert.equal(metric([observation(value)]).source_count, 0);
+  for (const confidence of [NaN, -1, 0, 2]) assert.equal(metric([observation(50,{confidence})]).source_count, 0);
+});
+test('valid observed one percent stays one percent', () => assert.equal(metric([observation(1)]).value, 1));
