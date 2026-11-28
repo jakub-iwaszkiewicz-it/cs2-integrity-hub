@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { UnifiedMetric } from '@/lib/types/player';
 import { X, AlertTriangle, Info } from 'lucide-react';
 
@@ -10,24 +10,34 @@ interface MetricDetailModalProps {
 }
 
 export const MetricDetailModal: React.FC<MetricDetailModalProps> = ({ metric, onClose }) => {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    const previous = document.activeElement;
+    if (dialog && !dialog.open) dialog.showModal();
+    return () => {
+      if (dialog?.open) dialog.close();
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+    };
+  }, []);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-      <div
-        className="w-full max-w-xl bg-neutral-900 border border-neutral-800 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
-        role="dialog"
-        aria-modal="true"
-      >
+    <dialog ref={dialogRef} aria-labelledby={titleId} onCancel={e=>{e.preventDefault();onClose();}}
+      className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-xl max-h-[90dvh] bg-neutral-900 text-neutral-100 border border-neutral-800 rounded-xl shadow-2xl p-0 overflow-hidden backdrop:bg-black/80">
+      <div className="flex flex-col max-h-[90dvh]">
         {/* Header */}
         <div className="px-5 py-4 border-b border-neutral-800 flex items-center justify-between bg-neutral-950/60">
           <div>
             <div className="text-[11px] font-mono text-neutral-400 uppercase tracking-wider">
               Metric Lineage & Audit
             </div>
-            <h3 className="text-lg font-bold text-white tracking-tight">{metric.label}</h3>
+            <h3 id={titleId} className="text-lg font-bold text-white tracking-tight">{metric.label}</h3>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-neutral-400 hover:text-white rounded-lg hover:bg-neutral-800 transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-400"
+            aria-label="Close metric inspector"
+            autoFocus
+            className="p-2 text-neutral-400 hover:text-white rounded-lg hover:bg-neutral-800 transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-400"
           >
             <X className="w-5 h-5" />
           </button>
@@ -103,16 +113,16 @@ export const MetricDetailModal: React.FC<MetricDetailModalProps> = ({ metric, on
                     className="p-3 bg-neutral-950/80 border border-neutral-800 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                   >
                     <div className="space-y-1">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold text-white">{src.provider_name}</span>
                         <span className="text-[11px] font-mono text-neutral-400 px-1.5 py-0.2 bg-neutral-900 rounded">
                           {src.raw_name}
                         </span>
                       </div>
-                      <div className="flex items-center gap-3 text-[11px] text-neutral-400 font-mono">
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-neutral-400 font-mono">
                         <span>Window: {src.match_window}</span>
                         <span>·</span>
-                        <span>Sample: {src.sample_size ? `${src.sample_size} matches` : 'N/A'}</span>
+                        <span>Sample: {src.sample_size !== null ? `${src.sample_size} matches` : 'N/A'}</span>
                         <span>·</span>
                         <span>Reliability: {(src.source_reliability * 100).toFixed(0)}%</span>
                       </div>
@@ -170,6 +180,6 @@ export const MetricDetailModal: React.FC<MetricDetailModalProps> = ({ metric, on
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 };
