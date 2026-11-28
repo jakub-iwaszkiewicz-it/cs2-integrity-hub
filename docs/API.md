@@ -16,7 +16,7 @@ API failures never substitute demo/fixture data.
 
 Player, compare, resolve and provider-status routes return HTTP 503 unless LIVE_PROVIDER_QUERIES is explicitly true. Demo routes return 501. Run locally only; no public deployment is approved.
 
-## Error contract (v0.5.3 development branch)
+## Error contract (v0.5.3)
 
 Failures return `{ success: false, error: string, code: string, retryable: boolean }`. Demo responses also retain `status: REQUIRES_LOCAL_WORKER`. HTTP 400 covers malformed JSON or invalid input; 404 is reserved for explicit provider 404 responses; 422 denotes unresolved identity; 429 is an upstream identity rate limit; 503 covers disabled or unavailable providers; 504 covers a timed-out identity lookup; 500 is unexpected. Successful direct SteamID parsing confirms syntax, not account existence. No endpoint or method was removed.
 
