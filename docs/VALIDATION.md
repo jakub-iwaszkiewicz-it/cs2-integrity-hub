@@ -58,3 +58,39 @@ The local application rendered its overview, accepted a sample nickname, recogni
 ### Review status and limitations
 
 Automated validation is confirmed for the application revision named above. The documentation-only update does not change application behavior; any subsequent CI must be assessed against its own revision. Ready for Review is not approval or merge. API compatibility review by the owner remains open. Populated dashboards, actual LIVE integrations, provider terms and schemas, empirical calibration, comprehensive SSRF protection and public deployment security remain unverified. This is a local research prototype, not an anti-cheat verdict system.
+
+
+## 2026-11-28 | v0.6.0 Testing & Security baseline
+
+Exact application revision: 231386d6fd77f8dac1a4f6bfb0da2c209fd91db4.
+[Workflow 46176129862](https://github.com/jakub-iwaszkiewicz-it/cs2-integrity-hub/actions/runs/46176129862) completed with SUCCESS. Both complete job logs were retrieved and inspected.
+
+| Check | Result |
+|---|---|
+| Application dependency installation | PASS |
+| Unit and regression tests | 71 passed, 0 failed, 0 skipped, 0 cancelled, 0 todo |
+| TypeScript, ESLint, production build | PASS |
+| Application production dependency audit | 0 known vulnerabilities at run time |
+| Docker build and runtime | PASS |
+| Offline HTTP smoke | PASS: homepage, provider status 503 LIVE_DISABLED, demo POST 501 DEMO_UNAVAILABLE |
+| Static sandbox build and export check | PASS |
+| Bundle security scan | PASS: 20 text files scanned |
+| Locked Playwright installation | PASS |
+| Chromium and WebKit installation on Ubuntu 24.04 | PASS |
+| Chromium browser executions | 10/10 |
+| WebKit browser executions | 10/10 |
+
+Jobs: validate 141075126063; sandbox-foundation 141075125759. Browser suite: 20 passed in 29.4 seconds with two workers. Tests cover six profiles and sparse data, metric dialog keyboard and focus restoration, fictional comparison, lab presets and policy, viewport widths 390/768/1280/1920, skip link with reduced-motion setting, and API absence. Request guards and console-error assertions passed for the exercised paths. This is not exhaustive browser or WCAG coverage.
+
+Static route build output: 35.1 kB route size, 138 kB First Load JS, 103 kB shared JS. These are build statistics, not Lighthouse or network benchmarks.
+
+### Failure and correction history
+
+- 3e3fc11: 71 tests passed but JSX lint failed; corrected in 75700f3.
+- b68ce49: static export and bundle scan passed, but Playwright 1.58.2 did not support the Ubuntu 26.04 runner. Pinned Ubuntu 24.04 in bb78b64, and added locked installation in preceding commits e345f38 and ca552be.
+- bb78b64: 71/71 unit tests, 18/20 E2E; both engines failed focus containment after Shift+Tab in MetricDetailModal.
+- 231386d: explicit cyclic boundary focus handling and initial focus fixed both failures. No test assertions were modified. The full suite passed.
+
+Nonblocking warnings: older Actions runtime, deprecated punycode and url.parse in tooling, and missing build cache. Docker startup initially reset a connection; bounded retries recovered and all HTTP checks passed. Next.js reported ready in 338 ms.
+
+This record applies to the exact application revision, not subsequent documentation, version or deployment-workflow changes. Final release-candidate push and PR CI, owner visual review, real screenshots, and separate deployment authorization are still required. No public deployment was performed.
