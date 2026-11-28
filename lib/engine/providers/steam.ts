@@ -1,3 +1,4 @@
+import { safeProviderFetch } from './http-safety';
 // Steam Web API & Public Steam Community Adapter
 
 import { ProviderAdapter, ProviderFetchResult } from './types';
@@ -60,11 +61,11 @@ export class SteamProviderAdapter implements ProviderAdapter {
       const statsUrl = `${STEAM_API}/ISteamUserStats/GetUserStatsForGame/v2/?key=${encodeURIComponent(apiKey)}&steamid=${encodeURIComponent(steamId)}&appid=${CS2_APP_ID}`;
 
       const [profileSettled, bansSettled, levelSettled, gamesSettled, statsSettled] = await Promise.allSettled([
-        fetch(profileUrl, { signal }),
-        fetch(bansUrl, { signal }),
-        fetch(levelUrl, { signal }),
-        fetch(gamesUrl, { signal }),
-        fetch(statsUrl, { signal }),
+        safeProviderFetch(profileUrl, { signal }),
+        safeProviderFetch(bansUrl, { signal }),
+        safeProviderFetch(levelUrl, { signal }),
+        safeProviderFetch(gamesUrl, { signal }),
+        safeProviderFetch(statsUrl, { signal }),
       ]);
 
       const profileRes = profileSettled.status === 'fulfilled' ? profileSettled.value : null;
@@ -164,7 +165,7 @@ export class SteamProviderAdapter implements ProviderAdapter {
       data_coverage: cs2Hours !== undefined ? 0.8 : 0.55,
       };
     } catch (err) {
-      return this.empty(start, now, 0, 'ERROR', err instanceof Error ? err.message : 'Steam request failed.');
+      return this.empty(start, now, 0, 'ERROR', 'Steam request failed.');
     }
   }
 
@@ -175,7 +176,7 @@ export class SteamProviderAdapter implements ProviderAdapter {
     now: string
   ): Promise<ProviderFetchResult> {
     try {
-      const res = await fetch(`https://steamcommunity.com/profiles/${steamId}/?xml=1`, {
+      const res = await safeProviderFetch(`https://steamcommunity.com/profiles/${steamId}/?xml=1`, {
         signal,
         headers: { 'User-Agent': 'CS2-Player-Integrity-Hub/2.0' },
       });
@@ -212,7 +213,7 @@ export class SteamProviderAdapter implements ProviderAdapter {
       data_coverage: 0.35,
       };
     } catch (err) {
-      return this.empty(start, now, 0, 'ERROR', err instanceof Error ? err.message : 'Steam Community fallback failed.');
+      return this.empty(start, now, 0, 'ERROR', 'Steam Community fallback failed.');
     }
   }
 

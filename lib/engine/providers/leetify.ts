@@ -1,3 +1,4 @@
+import { safeProviderFetch } from './http-safety';
 // Leetify Public CS API Adapter
 // Official public API: https://api-public.cs-prod.leetify.com
 // Policy-sensitive behavior:
@@ -214,7 +215,7 @@ export class LeetifyProviderAdapter implements ProviderAdapter {
     if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
 
     try {
-      const profileRes = await fetch(`${BASE_URL}/v3/profile?steam64_id=${encodeURIComponent(steamId)}`, { headers, signal });
+      const profileRes = await safeProviderFetch(`${BASE_URL}/v3/profile?steam64_id=${encodeURIComponent(steamId)}`, { headers, signal });
       if (profileRes.status === 404) return this.emptyResult(start, now, 404, 'NO_PLAYER_DATA', 'No public Leetify profile was found for this SteamID64.');
       if (profileRes.status === 401 || profileRes.status === 403) return this.emptyResult(start, now, profileRes.status, 'INTEGRATION_UNAVAILABLE', 'Leetify rejected the request. Check LEETIFY_API_KEY or current API access policy.', 'AUTH_REQUIRED');
       if (profileRes.status === 429) return this.emptyResult(start, now, 429, 'INTEGRATION_UNAVAILABLE', 'Leetify rate limit reached.', 'RATE_LIMITED');
@@ -293,7 +294,7 @@ export class LeetifyProviderAdapter implements ProviderAdapter {
 
       let matches: MatchSummary[] = [];
       try {
-        const matchRes = await fetch(`${BASE_URL}/v3/profile/matches?steam64_id=${encodeURIComponent(steamId)}`, { headers, signal });
+        const matchRes = await safeProviderFetch(`${BASE_URL}/v3/profile/matches?steam64_id=${encodeURIComponent(steamId)}`, { headers, signal });
         if (matchRes.ok) matches = parseLeetifyMatches(await matchRes.json(), steamId);
       } catch {
         // Match history enrichment is optional.
@@ -335,7 +336,7 @@ export class LeetifyProviderAdapter implements ProviderAdapter {
       };
     } catch (err) {
       const aborted = err instanceof Error && err.name === 'AbortError';
-      return this.emptyResult(start, now, aborted ? 408 : 0, 'NO_PLAYER_DATA', err instanceof Error ? err.message : 'Failed to query Leetify Public API', aborted ? 'TIMEOUT' : 'ERROR');
+      return this.emptyResult(start, now, aborted ? 408 : 0, 'NO_PLAYER_DATA', 'Failed to query Leetify Public API', aborted ? 'TIMEOUT' : 'ERROR');
     }
   }
 

@@ -1,3 +1,4 @@
+import { safeProviderFetch } from './providers/http-safety';
 // CS2 Player Integrity Hub - Identity Resolution Engine
 // Resolves user input to a canonical SteamID64 using direct parsing or authoritative APIs.
 
@@ -15,7 +16,7 @@ async function fetchJson(url: string, headers: Record<string, string> = {}): Pro
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    const response = await fetch(url, {
+    const response = await safeProviderFetch(url, {
       headers: { Accept: 'application/json', ...headers },
       signal: controller.signal,
       cache: 'no-store',

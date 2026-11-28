@@ -105,3 +105,26 @@ test('missing alternate-account score is null',()=>{assert.equal(S.analyzeSmurfP
 const { ApiError, apiFailure, identityFailure } = require('../lib/engine/api-errors.ts');
 test('API error contract preserves safe messages and retryability',()=>{assert.deepEqual(apiFailure(new ApiError('INVALID_JSON')), {status:400,body:{success:false,error:'Request body must be valid JSON.',code:'INVALID_JSON',retryable:false}});assert.equal(apiFailure(new Error('secret')).body.error,'Unexpected internal error.')});
 test('identity failures distinguish invalid, unresolved and upstream errors',()=>{for(const [method,status] of [['INVALID_STEAMID64',400],['FACEIT_NICKNAME_NOT_RESOLVED_HTTP_404',404],['STEAM_VANITY_NOT_RESOLVED_HTTP_200',422],['FACEIT_NICKNAME_NOT_RESOLVED_HTTP_429',429],['STEAM_API_KEY_REQUIRED_FOR_VANITY',503],['FACEIT_RESOLUTION_TIMEOUT',504]])assert.equal(apiFailure(identityFailure({resolution_method:method})).status,status)});
+
+const {validateProviderUrl, readBoundedBody, safeProviderFetch, withDeadline, redactDiagnostics} = require('../lib/engine/providers/http-safety.ts');
+test('outbound allowlist rejects lookalikes, credentials and non-HTTPS',()=>{
+  for(const url of ['http://csstats.gg','https://csstats.gg.evil.example','https://127.0.0.1','https://a:b@csstats.gg','https://csstats.gg:444']) assert.throws(()=>validateProviderUrl(url));
+  assert.equal(validateProviderUrl('https://csstats.gg/player/123').hostname,'csstats.gg');
+});
+test('response size limit checks declared and actual bytes',async()=>{
+  await assert.rejects(readBoundedBody(new Response('x',{headers:{'content-length':'20'}}),5),/too large/);
+  await assert.rejects(readBoundedBody(new Response('123456'),5),/too large/);
+  assert.equal(new TextDecoder().decode(await readBoundedBody(new Response('12345'),5)),'12345');
+});
+test('outbound requests never follow redirects',async()=>{
+  const original=global.fetch; let calls=0;
+  try {global.fetch=async(_url,options)=>{calls++; assert.equal(options.redirect,'manual');return new Response(null,{status:302,headers:{location:'http://127.0.0.1'}})};
+    await assert.rejects(safeProviderFetch('https://csstats.gg'),/redirect blocked/);assert.equal(calls,1);
+  } finally {global.fetch=original}
+});
+test('bounded fetch preserves JSON responses',async()=>{
+  const original=global.fetch;try {global.fetch=async()=>new Response('{"ok":true}',{headers:{'content-type':'application/json'}});assert.deepEqual(await (await safeProviderFetch('https://api.steampowered.com')).json(),{ok:true});} finally {global.fetch=original}
+});
+test('deadline rejects even a noncooperative provider',async()=>{await assert.rejects(withDeadline(()=>new Promise(()=>{}),5),{name:'AbortError'})});
+test('aborted parent prevents request',async()=>{const c=new AbortController();c.abort();let called=false;await assert.rejects(withDeadline(async()=>{called=true},50,c.signal),{name:'AbortError'});assert.equal(called,false)});
+test('diagnostic secrets are redacted',()=>{assert.deepEqual(redactDiagnostics({api_key:'abc',nested:{authorization:'Bearer x'},url:'https://csrep.gg?token=abc&x=1',count:0}),{api_key:'[REDACTED]',nested:{authorization:'[REDACTED]'},url:'https://csrep.gg?token=[REDACTED]&x=1',count:0})});

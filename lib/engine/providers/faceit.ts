@@ -1,3 +1,4 @@
+import { safeProviderFetch } from './http-safety';
 // FACEIT Data API Adapter
 
 import { ProviderAdapter, ProviderFetchResult } from './types';
@@ -148,7 +149,7 @@ export class FaceitProviderAdapter implements ProviderAdapter {
     const headers = { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' };
 
     try {
-      const playerRes = await fetch(`${BASE_URL}/players?game=cs2&game_player_id=${encodeURIComponent(steamId)}`, { headers, signal });
+      const playerRes = await safeProviderFetch(`${BASE_URL}/players?game=cs2&game_player_id=${encodeURIComponent(steamId)}`, { headers, signal });
       if (playerRes.status === 404) return this.empty(start, now, 404, 'CONNECTED', 'NO_PLAYER_DATA', 'No FACEIT CS2 profile linked to this SteamID64.');
       if (playerRes.status === 429) return this.empty(start, now, 429, 'RATE_LIMITED', 'INTEGRATION_UNAVAILABLE', 'FACEIT rate limit reached.');
       if (playerRes.status === 401 || playerRes.status === 403) return this.empty(start, now, playerRes.status, 'AUTH_REQUIRED', 'INTEGRATION_UNAVAILABLE', 'FACEIT rejected the API key.');
@@ -167,9 +168,9 @@ export class FaceitProviderAdapter implements ProviderAdapter {
 
       if (playerId) {
         const [lifetimeRes, recentRes, bansRes] = await Promise.allSettled([
-          fetch(`${BASE_URL}/players/${playerId}/stats/cs2`, { headers, signal }),
-          fetch(`${BASE_URL}/players/${playerId}/games/cs2/stats?offset=0&limit=20`, { headers, signal }),
-          fetch(`${BASE_URL}/players/${playerId}/bans?offset=0&limit=100`, { headers, signal }),
+          safeProviderFetch(`${BASE_URL}/players/${playerId}/stats/cs2`, { headers, signal }),
+          safeProviderFetch(`${BASE_URL}/players/${playerId}/games/cs2/stats?offset=0&limit=20`, { headers, signal }),
+          safeProviderFetch(`${BASE_URL}/players/${playerId}/bans?offset=0&limit=100`, { headers, signal }),
         ]);
 
         if (lifetimeRes.status === 'fulfilled' && lifetimeRes.value.ok) {
@@ -303,7 +304,7 @@ export class FaceitProviderAdapter implements ProviderAdapter {
       data_coverage: Math.min(1, metrics.length / 10),
       };
     } catch (err) {
-      return this.empty(start, now, 0, 'ERROR', 'NO_PLAYER_DATA', err instanceof Error ? err.message : 'FACEIT request failed.');
+      return this.empty(start, now, 0, 'ERROR', 'NO_PLAYER_DATA', 'FACEIT request failed.');
     }
   }
 

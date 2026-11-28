@@ -1,3 +1,4 @@
+import { safeProviderFetch } from './http-safety';
 // CSRep.gg Official API Adapter
 // Documented API server: https://csrep.gg/api
 // Authentication: X-API-Key header
@@ -75,7 +76,7 @@ export class CSRepProviderAdapter implements ProviderAdapter {
     }
 
     try {
-      const response = await fetch(`${BASE_URL}/players/${encodeURIComponent(steamId)}`, {
+      const response = await safeProviderFetch(`${BASE_URL}/players/${encodeURIComponent(steamId)}`, {
         signal,
         redirect: 'error',
         headers: {
@@ -178,7 +179,7 @@ export class CSRepProviderAdapter implements ProviderAdapter {
         now,
         aborted ? 408 : 0,
         'NO_PLAYER_DATA',
-        error instanceof Error ? error.message : 'Failed to query CSRep API.',
+        'Failed to query CSRep API.',
         aborted ? 'TIMEOUT' : 'ERROR',
         profileUrl
       );

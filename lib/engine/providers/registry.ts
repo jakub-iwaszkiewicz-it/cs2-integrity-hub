@@ -1,3 +1,4 @@
+import { withDeadline, redactDiagnostics } from './http-safety';
 // Provider Registry & Parallel Query Orchestrator
 
 import { ProviderAdapter, ProviderFetchResult, ProviderIdentityContext } from './types';
@@ -130,10 +131,9 @@ export class ProviderRegistry {
     timeoutMs: number,
     identity?: ProviderIdentityContext
   ): Promise<ProviderFetchResult> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      return await adapter.fetchPlayerData(steamId, controller.signal, identity);
+      const result = await withDeadline(signal => adapter.fetchPlayerData(steamId, signal, identity), timeoutMs);
+      return { ...result, raw_payload_sanitized: redactDiagnostics(result.raw_payload_sanitized) as ProviderFetchResult['raw_payload_sanitized'], error: result.error ? String(redactDiagnostics(result.error)) : undefined };
     } catch (err) {
       const isAbort = err instanceof Error && err.name === 'AbortError';
       return {
@@ -151,12 +151,10 @@ export class ProviderRegistry {
         canonical_metric_count: 0,
         raw_payload_sanitized: {},
         unmapped_fields: [],
-        error: isAbort ? `Provider timed out after ${timeoutMs}ms` : (err instanceof Error ? err.message : 'Unknown query failure'),
+        error: isAbort ? `Provider timed out after ${timeoutMs}ms` : 'Provider query failed.',
         source_role: adapter.source_role,
         data_coverage: 0.0,
       } as ProviderFetchResult;
-    } finally {
-      clearTimeout(timer);
     }
   }
 
