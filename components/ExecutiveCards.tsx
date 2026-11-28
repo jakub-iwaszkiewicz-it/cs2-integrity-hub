@@ -110,7 +110,7 @@ export const ExecutiveCards: React.FC<ExecutiveCardsProps> = ({ profile, onSelec
           {integrityReady ? (
             <>
               <div className="flex items-baseline gap-2"><span className="text-3xl font-bold font-mono tabular-nums text-white">{integrity_report.anomaly_score}/100</span><span className="text-xs font-mono text-neutral-400">{integrity_report.classification}</span></div>
-              <div className="text-xs font-mono text-neutral-400 mt-0.5">{integrity_report.vac_banned ? 'Official VAC record present' : 'Conservative statistical screen'}</div>
+              <div className="text-xs font-mono text-neutral-400 mt-0.5">{integrity_report.vac_banned ? (profile.is_demo_mode ? 'Simulated VAC record' : 'Official VAC record present') : 'Conservative statistical screen'}</div>
             </>
           ) : (
             <>
@@ -135,7 +135,7 @@ export const ExecutiveCards: React.FC<ExecutiveCardsProps> = ({ profile, onSelec
           <div className="text-xs font-mono text-sky-400 mt-0.5">{profile.observed_metric_count} / {profile.supported_metric_count} Metrics Populated</div>
         </div>
         <div className="pt-2 border-t border-neutral-800/80 text-[11px] text-neutral-400 flex items-center justify-between">
-          <span>{profile.available_sources_count} of {profile.total_queried_sources_count} providers returned player data</span>
+          <span>{profile.is_demo_mode ? `${profile.available_sources_count} synthetic sources · 0 network queries` : `${profile.available_sources_count} of ${profile.total_queried_sources_count} providers returned player data`}</span>
           <span className="text-sky-400 group-hover:underline">Inspect</span>
         </div>
       </button>
