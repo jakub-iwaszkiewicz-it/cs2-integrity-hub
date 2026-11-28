@@ -1,0 +1,88 @@
+name: Deploy static portfolio (manual approval only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type PUBLISH SYNTHETIC SANDBOX after owner approval'
+        required: true
+        type: string
+      reviewed_sha:
+        description: 'Full reviewed main commit SHA with successful Validation CI'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+    env:
+      LIVE_PROVIDER_QUERIES: 'false'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: Require main and explicit release confirmation
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          test "$CONFIRMATION" = 'PUBLISH SYNTHETIC SANDBOX'
+          test "$REVIEWED_SHA" = "$GITHUB_SHA"
+      - name: Require successful Validation workflow for exact revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/validation.yml/runs?head_sha=$GITHUB_SHA&branch=main&status=success&event=push" --jq '.workflow_runs | map(select(.conclusion == "success")) | length' | grep -Eq '^[1-9][0-9]*$'
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm audit --omit=dev
+      - run: npm run build:sandbox
+      - run: node tools/check-sandbox-bundle.cjs
+      - run: npm ci --prefix tools/e2e --ignore-scripts --no-audit --no-fund
+      - name: Install test browsers
+        working-directory: tools/e2e
+        run: npx --no-install playwright install --with-deps chromium webkit
+      - name: Verify static browser behavior
+        working-directory: tools/e2e
+        run: npm test
+      - name: Upload static output only
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/portfolio-demo/out
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy reviewed static artifact
+        id: deployment
+        uses: actions/deploy-pages@v4
