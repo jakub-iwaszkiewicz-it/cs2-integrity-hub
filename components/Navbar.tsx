@@ -5,6 +5,7 @@ import { Shield, RefreshCw, Database } from 'lucide-react';
 
 interface NavbarProps {
   currentTab: string;
+  synthetic?: boolean;
   onSelectTab: (tab: string) => void;
   onRefresh?: () => void;
   isRefreshing?: boolean;
@@ -14,6 +15,7 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({
   currentTab,
+  synthetic = false,
   onSelectTab,
   onRefresh,
   isRefreshing = false,
@@ -75,7 +77,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <Database className="w-3.5 h-3.5 text-emerald-400" />
             <span>
-              {availableSourcesCount > 0 ? `${availableSourcesCount}/${totalSourcesCount} Feeds` : 'Sources'}
+              {availableSourcesCount > 0 ? (synthetic ? `${availableSourcesCount} Fixtures` : `${availableSourcesCount}/${totalSourcesCount} Feeds`) : 'Sources'}
             </span>
           </button>
 
@@ -84,10 +86,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={onRefresh}
               disabled={isRefreshing}
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-neutral-200 bg-neutral-900 hover:bg-neutral-800 border border-neutral-700/80 rounded-md transition-colors disabled:opacity-50 whitespace-nowrap focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-400"
-              title="Force re-query of all upstream providers"
+              title={synthetic ? "Reset synthetic profile" : "Force re-query of all upstream providers"}
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-sky-400' : ''}`} />
-              <span>{isRefreshing ? 'Querying...' : 'Live Refresh'}</span>
+              <span>{isRefreshing ? 'Querying...' : (synthetic ? 'Reset Profile' : 'Live Refresh')}</span>
             </button>
           )}
         </div>
