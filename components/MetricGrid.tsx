@@ -29,7 +29,7 @@ export const MetricGrid: React.FC<MetricGridProps> = ({ metrics }) => {
     }
     switch (agreement) {
       case 'NOT_APPLICABLE':
-        return <span className="text-[10px] font-mono text-neutral-500">SINGLE SOURCE</span>;
+        return <span className="text-[10px] font-mono text-neutral-500">NO COMPARISON</span>;
       case 'VERY_HIGH':
         return <span className="text-[10px] font-mono text-emerald-400">HIGH AGREE</span>;
       case 'HIGH':
@@ -55,7 +55,7 @@ export const MetricGrid: React.FC<MetricGridProps> = ({ metrics }) => {
         </div>
 
         {/* Segmented Category Buttons */}
-        <div className="flex items-center gap-1 p-1 bg-neutral-900 border border-neutral-800 rounded-lg text-xs">
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-neutral-900 border border-neutral-800 rounded-lg text-xs">
           {[
             { id: 'all', label: 'All Metrics' },
             { id: 'mechanics', label: 'Mechanics' },
@@ -66,7 +66,8 @@ export const MetricGrid: React.FC<MetricGridProps> = ({ metrics }) => {
           ].map((cat) => (
             <button
               key={cat.id}
-              onClick={() => setActiveCategory(cat.id as any)}
+              aria-pressed={activeCategory === cat.id}
+              onClick={() => setActiveCategory(cat.id as typeof activeCategory)}
               className={`px-3 py-1.5 rounded-md font-mono text-xs transition-colors cursor-pointer ${
                 activeCategory === cat.id
                   ? 'bg-neutral-800 text-sky-400 font-semibold shadow-sm'
@@ -80,12 +81,13 @@ export const MetricGrid: React.FC<MetricGridProps> = ({ metrics }) => {
       </div>
 
       {/* Grid of Metric Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
         {metricList.map((m) => {
           const isObserved = m.source_count > 0 && m.display_value !== 'N/A';
           return (
             <button
               key={m.metric_id}
+              aria-haspopup="dialog"
               onClick={() => setSelectedMetric(m)}
               className={`p-3.5 bg-neutral-900/60 hover:bg-neutral-900/90 border rounded-xl text-left transition-all group flex flex-col justify-between ${
                 m.has_conflict
@@ -95,7 +97,7 @@ export const MetricGrid: React.FC<MetricGridProps> = ({ metrics }) => {
             >
               {/* Header */}
               <div className="flex items-start justify-between gap-2 w-full">
-                <span className="text-xs font-medium text-neutral-300 truncate group-hover:text-sky-300 transition-colors">
+                <span className="text-xs font-medium text-neutral-300 break-words group-hover:text-sky-300 transition-colors">
                   {m.label}
                 </span>
                 {m.source_count > 0 && (
@@ -110,7 +112,7 @@ export const MetricGrid: React.FC<MetricGridProps> = ({ metrics }) => {
                 <div className={`text-xl sm:text-2xl font-bold font-mono tabular-nums ${isObserved ? 'text-white' : 'text-neutral-500'}`}>
                   {m.display_value}
                 </div>
-                <div className="text-[10px] font-mono text-neutral-500 truncate mt-0.5">
+                <div className="text-[10px] font-mono text-neutral-400 break-words mt-0.5">
                   {isObserved ? m.unit : (
                     'Not returned by active providers'
                   )}
@@ -118,7 +120,7 @@ export const MetricGrid: React.FC<MetricGridProps> = ({ metrics }) => {
               </div>
 
               {/* Footer info: Agreement + Confidence */}
-              <div className="pt-2 border-t border-neutral-800/80 w-full flex items-center justify-between text-[10px]">
+              <div className="pt-2 border-t border-neutral-800/80 w-full flex items-center justify-between flex-wrap gap-1 text-[10px]">
                 {isObserved ? (
                   <>
                     <div>{getAgreementBadge(m.source_agreement, m.has_conflict)}</div>
