@@ -4,7 +4,7 @@
 
 An AI-assisted, explainable Counter-Strike 2 analytics research prototype. Explore how raw observations become canonical metrics, how source independence and data quality affect aggregation, and how evidence gates constrain heuristic outputs.
 
-**Version 0.6.0 — release candidate. Static sandbox validated locally in CI; public deployment pending explicit owner approval.** The separate LIVE research application is disabled by default and is not approved for public exposure.
+**Version 0.6.0 — release candidate. Static sandbox validated in CI and reviewed locally by the owner; public deployment pending explicit owner approval.** The separate LIVE research application is disabled by default and is not approved for public exposure.
 
 [Validation workflow](https://github.com/jakub-iwaszkiewicz-it/cs2-integrity-hub/actions) · [Sandbox guide](docs/SANDBOX.md) · [Architecture](docs/ARCHITECTURE.md) · [Portfolio case study](docs/PORTFOLIO.md)
 
@@ -51,19 +51,22 @@ Next.js 15.5.29, React 19, TypeScript, Tailwind CSS, Node.js 22, Docker, GitHub 
 
 ## Verification
 
-The last fully verified application revision is [231386d](https://github.com/jakub-iwaszkiewicz-it/cs2-integrity-hub/commit/231386d6fd77f8dac1a4f6bfb0da2c209fd91db4).
+The Final Polish application revision [e5c1c27](https://github.com/jakub-iwaszkiewicz-it/cs2-integrity-hub/commit/e5c1c278853f2884cbc77b2157810329ce1a2c36) passed both push and pull request CI on 2026-11-28.
 
-| Check | Verified result |
-|---|---|
-| Unit and regression tests | 71/71 passed |
-| Chromium E2E | 10/10 passed |
-| WebKit E2E | 10/10 passed |
-| Typecheck, lint, production and static builds | PASS |
-| Docker and offline HTTP smoke | PASS |
-| Application production dependency audit | 0 known vulnerabilities at run time |
-| Static bundle scan | 20 text files scanned, no forbidden markers |
+| Check | Push CI | PR CI |
+|---|---|---|
+| Unit and regression tests | 71/71 | 71/71 |
+| Chromium E2E | 14/14 | 14/14 |
+| WebKit E2E | 14/14 | 14/14 |
+| Total executions | 99/99 | 99/99 |
+| Typecheck, lint, production and static builds | PASS | PASS |
+| Docker and offline HTTP smoke | PASS | PASS |
+| Application production dependency audit | 0 known vulnerabilities | 0 known vulnerabilities |
+| Static bundle scan | PASS, 20 text files | PASS, 20 text files |
 
-[Exact CI evidence](https://github.com/jakub-iwaszkiewicz-it/cs2-integrity-hub/actions/runs/46176129862). These results belong to the named revision, not automatically to later commits. See [validation record](docs/VALIDATION.md).
+[Push evidence](https://github.com/jakub-iwaszkiewicz-it/cs2-integrity-hub/actions/runs/46177898883) · [PR evidence](https://github.com/jakub-iwaszkiewicz-it/cs2-integrity-hub/actions/runs/46177904365). All four jobs succeeded; 198 successful executions in total, not 198 unique tests. No failed or skipped tests. The owner supplied screenshots for 13 planned visual checkpoints and confirmed the local application HEAD and clean working tree. Responsive screenshots include emulated 390 and 520 CSS px widths; this is not physical-device or full WCAG validation.
+
+These results belong to the named application revision, not automatically to later documentation commits. See the [validation record](docs/VALIDATION.md) for previous evidence, exact job IDs, manual-review scope and limitations. Check current CI for the exact release-candidate HEAD before approval.
 
 ```bash
 npm test
@@ -102,4 +105,4 @@ This is not an anti-cheat system. Scores are uncalibrated heuristics, not probab
 
 Substantial AI assistance was used in the original implementation and portfolio refactoring. The project documents engineering decisions, test failures and fixes rather than claiming independent authorship of every line. No blanket license for third-party materials is asserted.
 
-Public demo link and verified screenshots will be added only after review and separately authorized deployment. See [JAKEN STUDIO](https://github.com/jakub-iwaszkiewicz-it/jaken-studio) for the portfolio catalog.
+Genuine local screenshots were reviewed during manual validation; no screenshot files or public demo link are published here yet. Public deployment requires separate owner approval. See [JAKEN STUDIO](https://github.com/jakub-iwaszkiewicz-it/jaken-studio) for the portfolio catalog.
