@@ -21,7 +21,7 @@ export const MetricGrid: React.FC<MetricGridProps> = ({ metrics }) => {
   const getAgreementBadge = (agreement: string, hasConflict: boolean) => {
     if (hasConflict) {
       return (
-        <span className="flex items-center gap-1 text-[10px] font-mono text-red-400">
+        <span className="flex items-center gap-1 text-[11px] font-mono text-red-400">
           <AlertCircle className="w-3 h-3 text-red-400" />
           <span>CONFLICT</span>
         </span>
@@ -29,15 +29,15 @@ export const MetricGrid: React.FC<MetricGridProps> = ({ metrics }) => {
     }
     switch (agreement) {
       case 'NOT_APPLICABLE':
-        return <span className="text-[10px] font-mono text-neutral-500">NO COMPARISON</span>;
+        return <span className="text-[11px] font-mono text-neutral-400">NO COMPARISON</span>;
       case 'VERY_HIGH':
-        return <span className="text-[10px] font-mono text-emerald-400">HIGH AGREE</span>;
+        return <span className="text-[11px] font-mono text-emerald-400">HIGH AGREE</span>;
       case 'HIGH':
-        return <span className="text-[10px] font-mono text-emerald-400/80">AGREE</span>;
+        return <span className="text-[11px] font-mono text-emerald-400/80">AGREE</span>;
       case 'MEDIUM':
-        return <span className="text-[10px] font-mono text-neutral-400">MODERATE</span>;
+        return <span className="text-[11px] font-mono text-neutral-400">MODERATE</span>;
       case 'LOW':
-        return <span className="text-[10px] font-mono text-amber-400">DISPERSION</span>;
+        return <span className="text-[11px] font-mono text-amber-400">DISPERSION</span>;
       default:
         return null;
     }
@@ -101,7 +101,7 @@ export const MetricGrid: React.FC<MetricGridProps> = ({ metrics }) => {
                   {m.label}
                 </span>
                 {m.source_count > 0 && (
-                  <span className="text-[10px] font-mono text-neutral-500 shrink-0">
+                  <span className="text-[11px] font-mono text-neutral-400 shrink-0">
                     {m.source_count} {m.source_count === 1 ? 'src' : 'srcs'}
                   </span>
                 )}
@@ -109,18 +109,18 @@ export const MetricGrid: React.FC<MetricGridProps> = ({ metrics }) => {
 
               {/* Metric Value */}
               <div className="my-2">
-                <div className={`text-xl sm:text-2xl font-bold font-mono tabular-nums ${isObserved ? 'text-white' : 'text-neutral-500'}`}>
+                <div className={`text-xl sm:text-2xl font-bold font-mono tabular-nums ${isObserved ? 'text-white' : 'text-neutral-400'}`}>
                   {m.display_value}
                 </div>
-                <div className="text-[10px] font-mono text-neutral-400 break-words mt-0.5">
+                <div className="text-[11px] font-mono text-neutral-400 break-words mt-0.5">
                   {isObserved ? m.unit : (
-                    'Not returned by active providers'
+                    'No observed value'
                   )}
                 </div>
               </div>
 
               {/* Footer info: Agreement + Confidence */}
-              <div className="pt-2 border-t border-neutral-800/80 w-full flex items-center justify-between flex-wrap gap-1 text-[10px]">
+              <div className="pt-2 border-t border-neutral-800/80 w-full flex items-center justify-between flex-wrap gap-1 text-[11px]">
                 {isObserved ? (
                   <>
                     <div>{getAgreementBadge(m.source_agreement, m.has_conflict)}</div>
@@ -129,7 +129,7 @@ export const MetricGrid: React.FC<MetricGridProps> = ({ metrics }) => {
                     </span>
                   </>
                 ) : (
-                  <span className="text-neutral-500 font-mono text-[10px] flex items-center gap-1">
+                  <span className="text-neutral-400 font-mono text-[11px] flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-neutral-600" />
                     <span>N/A • No observed source</span>
                   </span>
