@@ -70,7 +70,7 @@ export function ProfileDashboard({profile,activeTab,onSelectTab:setActiveTab,onS
               />
             )}
 
-            {activeTab === 'demo' && <DemoAnalysisView />}
+            {activeTab === 'demo' && <DemoAnalysisView synthetic={profile.is_demo_mode} />}
 
             {activeTab === 'sources' && (
               <DataSourcesView
