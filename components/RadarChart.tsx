@@ -22,7 +22,7 @@ export const RadarChart: React.FC<RadarChartProps> = ({
   secondaryLabel,
 }) => {
   const center = size / 2;
-  const radius = (size / 2) - 45;
+  const radius = (size / 2) - 65;
   const total = data.length;
 
   if (total < 3) return null;
@@ -44,18 +44,17 @@ export const RadarChart: React.FC<RadarChartProps> = ({
   const primaryPath = primaryPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z';
 
   let secondaryPath = '';
-  if (secondaryLabel && data.some((d) => d.secondaryValue !== undefined)) {
-    const secondaryPoints = data.map((d, i) => getCoordinates(d.secondaryValue || 0, i));
+  if (secondaryLabel && data.every((d) => d.secondaryValue !== undefined)) {
+    const secondaryPoints = data.map((d, i) => getCoordinates(d.secondaryValue!, i));
     secondaryPath = secondaryPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z';
   }
 
   return (
-    <div className="flex flex-col items-center">
-      <svg width={size} height={size} className="overflow-visible">
+    <div className="flex flex-col items-center w-full min-w-0">
+      <svg viewBox={`-35 -15 ${size+70} ${size+30}`} width={size} height={size} className="max-w-full h-auto" role="img" aria-label={`Radar chart: ${primaryLabel}. ${data.map(d=>`${d.label}: ${d.value}${d.secondaryValue !== undefined ? `, ${secondaryLabel}: ${d.secondaryValue}` : ""}`).join("; ")}`}>
         {/* Background webs */}
         {levels.map((lvl) => {
           const gridPoints = data.map((_, i) => getCoordinates(100 * lvl, i));
-          const gridPath = gridPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z';
           return (
             <polygon
               key={`grid-${lvl}`}
@@ -138,7 +137,7 @@ export const RadarChart: React.FC<RadarChartProps> = ({
       </svg>
 
       {/* Legend */}
-      <div className="flex items-center gap-6 mt-3 text-xs font-mono text-neutral-400">
+      <div className="flex flex-wrap justify-center items-center gap-4 mt-3 text-xs font-mono text-neutral-400">
         <div className="flex items-center gap-2">
           <span className="w-3 h-0.5 bg-sky-400" />
           <span>{primaryLabel}</span>
