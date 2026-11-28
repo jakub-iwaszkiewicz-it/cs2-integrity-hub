@@ -12,6 +12,14 @@ import { originKey, analysisAllowed } from './metric-policy';
 
 const RECENT_WINDOWS = new Set(['last_5', 'last_10', 'last_20', 'last_30', 'recent_season']);
 
+// Shared weighting formula for diagnostics; eligibility is decided by the aggregator.
+export function aggregationWeight(source: RawMetricValue): number {
+  const sampleWeight = source.sample_size
+    ? Math.min(1, 0.72 + Math.min(source.sample_size, 50) / 50 * 0.28)
+    : 0.78;
+  return source.source_reliability * source.methodology_compatibility * source.confidence * sampleWeight;
+}
+
 export class StatisticsAggregator {
   public static aggregateAll(rawMetrics: RawMetricValue[]): Record<CanonicalMetricId, UnifiedMetric> {
     const grouped = new Map<CanonicalMetricId, RawMetricValue[]>();
@@ -204,10 +212,7 @@ export class StatisticsAggregator {
     let weightedTotal = 0;
     let weightTotal = 0;
     for (const source of eligible) {
-      const sampleWeight = source.sample_size
-        ? Math.min(1, 0.72 + Math.min(source.sample_size, 50) / 50 * 0.28)
-        : 0.78;
-      const weight = source.source_reliability * source.methodology_compatibility * source.confidence * sampleWeight;
+      const weight = aggregationWeight(source);
       weightedTotal += source.normalized_value * weight;
       weightTotal += weight;
     }
