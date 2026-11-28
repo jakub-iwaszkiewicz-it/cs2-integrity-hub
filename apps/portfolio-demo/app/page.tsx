@@ -1,16 +1,35 @@
 'use client';
 
 import { useState } from 'react';
-import { detectInputType } from '../../../lib/engine/input-format';
+import { listScenarios } from '../../../lib/sandbox/scenarios';
+import { SandboxDataSource } from '../../../lib/data-source/sandbox-source';
+import type { UnifiedPlayerProfile } from '../../../lib/types/player';
+
+const source = new SandboxDataSource();
 
 export default function FoundationProbe() {
-  const [sample, setSample] = useState('synthetic-nickname');
+  const [profile, setProfile] = useState<UnifiedPlayerProfile | null>(null);
+  const [error, setError] = useState('');
+  async function select(id: string) {
+    try {
+      setProfile(await source.getProfile(id));
+      setError('');
+    } catch {
+      setError('Synthetic scenario unavailable.');
+    }
+  }
   return (
     <main>
-      <h1>Portfolio Sandbox - Foundation Probe</h1>
-      <p>Static build experiment. Synthetic input only. No live provider access.</p>
-      <button type="button" onClick={() => setSample('sample with spaces')}>Change synthetic example</button>
-      <p>{detectInputType(sample).type}</p>
+      <h1>Portfolio Sandbox - Synthetic Profile Probe</h1>
+      <p>Fictional scenarios only. No live provider access. Heuristics are not verdicts.</p>
+      {listScenarios().map(s => <button key={s.id} type="button" onClick={() => void select(s.id)}>{s.nickname}</button>)}
+      {error && <p role="alert">{error}</p>}
+      {profile && <section aria-live="polite">
+        <h2>{profile.nickname} - SYNTHETIC</h2>
+        <p>ADR: {profile.unified_metrics.adr.display_value}</p>
+        <p>Skill index: {profile.skill_report.heuristic_skill_index ?? 'N/A'}</p>
+        <p>Integrity anomaly index: {profile.integrity_report.anomaly_score ?? 'N/A'}</p>
+      </section>}
     </main>
   );
 }
