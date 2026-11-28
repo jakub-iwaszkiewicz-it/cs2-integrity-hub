@@ -11,18 +11,38 @@ interface MetricDetailModalProps {
 
 export const MetricDetailModal: React.FC<MetricDetailModalProps> = ({ metric, onClose }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const firstControl = useRef<HTMLButtonElement>(null);
+  const lastControl = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   useEffect(() => {
     const dialog = dialogRef.current;
     const previous = document.activeElement;
     if (dialog && !dialog.open) dialog.showModal();
+    firstControl.current?.focus();
     return () => {
       if (dialog?.open) dialog.close();
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
     };
   }, []);
+  function keepFocusInside(event: React.KeyboardEvent<HTMLDialogElement>) {
+    if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
+    const first = firstControl.current;
+    const last = lastControl.current;
+    if (!first || !last) return;
+    // Keep the two boundary controls cyclic in both browser engines.
+    // Native dialog still makes the rest of the document inert.
+    const active = document.activeElement;
+    if (event.shiftKey && active === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
   return (
-    <dialog ref={dialogRef} aria-labelledby={titleId} onCancel={e=>{e.preventDefault();onClose();}}
+    <dialog ref={dialogRef} onKeyDown={keepFocusInside} aria-labelledby={titleId} onCancel={e=>{e.preventDefault();onClose();}}
       className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-xl max-h-[90dvh] bg-neutral-900 text-neutral-100 border border-neutral-800 rounded-xl shadow-2xl p-0 overflow-hidden backdrop:bg-black/80">
       <div className="flex flex-col max-h-[90dvh]">
         {/* Header */}
@@ -36,7 +56,8 @@ export const MetricDetailModal: React.FC<MetricDetailModalProps> = ({ metric, on
           <button
             onClick={onClose}
             aria-label="Close metric inspector"
-            autoFocus
+            ref={firstControl}
+            type="button"
             className="p-2 text-neutral-400 hover:text-white rounded-lg hover:bg-neutral-800 transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-400"
           >
             <X className="w-5 h-5" />
@@ -174,6 +195,8 @@ export const MetricDetailModal: React.FC<MetricDetailModalProps> = ({ metric, on
         <div className="px-5 py-3 border-t border-neutral-800 bg-neutral-950 flex justify-end">
           <button
             onClick={onClose}
+            ref={lastControl}
+            type="button"
             className="px-4 py-2 text-xs font-medium text-neutral-200 bg-neutral-800 hover:bg-neutral-700 rounded-lg transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-sky-400"
           >
             Close Inspector
