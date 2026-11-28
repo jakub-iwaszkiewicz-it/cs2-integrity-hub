@@ -5,6 +5,7 @@ import { MatchSummary } from '@/lib/types/player';
 
 interface MatchesSectionProps {
   matches: MatchSummary[];
+  synthetic?: boolean;
   onSelectMatchPlayer?: (steamId: string) => void;
 }
 
@@ -12,20 +13,20 @@ function formatNumber(value: number | null, digits = 0): string {
   return value === null ? 'N/A' : value.toFixed(digits);
 }
 
-export const MatchesSection: React.FC<MatchesSectionProps> = ({ matches }) => {
+export const MatchesSection: React.FC<MatchesSectionProps> = ({ matches, synthetic = false }) => {
   return (
     <div className="w-full space-y-4">
       <div className="border-b border-neutral-800 pb-3 flex items-center justify-between">
         <div>
-          <h2 className="text-base font-bold text-white tracking-tight">Recent Provider Matches</h2>
-          <p className="text-xs text-neutral-400 mt-0.5">Only matches actually returned by integrated providers are shown. Missing fields remain N/A.</p>
+          <h2 className="text-base font-bold text-white tracking-tight">{synthetic ? 'Synthetic Match History' : 'Recent Provider Matches'}</h2>
+          <p className="text-xs text-neutral-400 mt-0.5">{synthetic ? 'Illustrative fictional rows, separate from the aggregate sample. Missing fields remain N/A.' : 'Only matches actually returned by integrated providers are shown. Missing fields remain N/A.'}</p>
         </div>
-        <span className="text-xs font-mono text-neutral-400">{matches.length} observed</span>
+        <span className="text-xs font-mono text-neutral-400">{matches.length} {synthetic ? 'fictional' : 'observed'}</span>
       </div>
 
       {matches.length === 0 ? (
         <div className="p-6 bg-neutral-900/40 border border-dashed border-neutral-800 rounded-xl text-center text-xs text-neutral-500 font-mono">
-          No real match-level rows were returned by the active providers for this player.
+          {synthetic ? 'No fictional match rows for this scenario.' : 'No real match-level rows were returned by the active providers for this player.'}
         </div>
       ) : (
         <div className="overflow-x-auto">
@@ -57,6 +58,7 @@ export const MatchesSection: React.FC<MatchesSectionProps> = ({ matches }) => {
                         <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${resultClass}`}>{m.result}</span>
                         <span className="font-sans font-medium text-white">{m.map}</span>
                       </div>
+                      {synthetic && <div className="text-[10px] text-neutral-400 mt-1">{m.played_at.slice(0,10)} UTC</div>}
                     </td>
                     <td className="p-3 text-neutral-300 font-bold">{m.score}</td>
                     <td className="p-3 text-neutral-300">{m.kills ?? 'N/A'} / {m.deaths ?? 'N/A'} / {m.assists ?? 'N/A'}</td>

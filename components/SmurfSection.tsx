@@ -25,7 +25,7 @@ export const SmurfSection: React.FC<SmurfSectionProps> = ({ profile }) => {
           <Info className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <div className="text-sm font-semibold text-neutral-100">Insufficient data for a alternate-account pattern score</div>
-            <p className="text-xs text-neutral-400 leading-relaxed">The app withheld the score instead of treating missing hours, match volume, rank or performance metrics as evidence. Add real provider coverage and refresh the profile.</p>
+            <p className="text-xs text-neutral-400 leading-relaxed">{profile.is_demo_mode ? 'This fictional scenario has insufficient data. Missing context is not evidence.' : 'The app withheld the score instead of treating missing hours, match volume, rank or performance metrics as evidence. Add real provider coverage and refresh the profile.'}</p>
           </div>
         </div>
       </div>
@@ -46,7 +46,7 @@ export const SmurfSection: React.FC<SmurfSectionProps> = ({ profile }) => {
       </div>
 
       {/* Main Analysis Card */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Smurf Score & Classification */}
         <div className="lg:col-span-4 p-5 bg-neutral-900/60 border border-neutral-800 rounded-xl flex flex-col justify-between space-y-5">
           <div>
@@ -70,7 +70,7 @@ export const SmurfSection: React.FC<SmurfSectionProps> = ({ profile }) => {
 
           {/* Primary Hypothesis Card */}
           <div className="p-3.5 bg-neutral-950 border border-neutral-800 rounded-lg space-y-1.5">
-            <div className="text-[10px] font-mono text-neutral-500 uppercase tracking-wider">
+            <div className="text-xs font-mono text-neutral-400 uppercase tracking-wider">
               Possible pattern
             </div>
             <div className="text-sm font-bold text-sky-400">
@@ -87,11 +87,11 @@ export const SmurfSection: React.FC<SmurfSectionProps> = ({ profile }) => {
                 'Fresh account registration exhibiting advanced counter-strafing, pre-aim, and crosshair placement consistent with competitive FPS transition.'}
               {smurf_report.hypothesis === 'NO CLEAR PATTERN' && 'No clear pattern is supported by the available context.'}
               {smurf_report.hypothesis === 'INSUFFICIENT DATA' &&
-                'Available real provider data is insufficient for a responsible heuristic score.'}
+                (profile.is_demo_mode ? 'Available synthetic observations are insufficient for a heuristic score.' : 'Available real provider data is insufficient for a responsible heuristic score.')}
             </p>
           </div>
 
-          <div className="text-[11px] font-mono text-neutral-500 pt-2 border-t border-neutral-800 flex justify-between">
+          <div className="text-[11px] font-mono text-neutral-400 pt-2 border-t border-neutral-800 flex justify-between">
             <span>Model: {smurf_report.model_version}</span>
             <span>Data quality: {(smurf_report.confidence * 100).toFixed(0)}/100</span>
           </div>
@@ -102,8 +102,8 @@ export const SmurfSection: React.FC<SmurfSectionProps> = ({ profile }) => {
           {/* Signal Matrix */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="p-3 bg-neutral-900/60 border border-neutral-800 rounded-lg">
-              <div className="text-[10px] font-mono text-neutral-400 flex items-center gap-1">
-                <Calendar className="w-3 h-3 text-neutral-500" />
+              <div className="text-xs font-mono text-neutral-400 flex items-center gap-1">
+                <Calendar className="w-3 h-3 text-neutral-400" />
                 <span>Account Age</span>
               </div>
               <div className="text-base font-bold font-mono text-white mt-1">
@@ -111,12 +111,12 @@ export const SmurfSection: React.FC<SmurfSectionProps> = ({ profile }) => {
                   ? `${smurf_report.account_age_years} yrs`
                   : 'N/A'}
               </div>
-              <div className="text-[10px] font-mono text-neutral-500 mt-0.5">Steam Registration</div>
+              <div className="text-xs font-mono text-neutral-400 mt-0.5">Steam Registration</div>
             </div>
 
             <div className="p-3 bg-neutral-900/60 border border-neutral-800 rounded-lg">
-              <div className="text-[10px] font-mono text-neutral-400 flex items-center gap-1">
-                <Clock className="w-3 h-3 text-neutral-500" />
+              <div className="text-xs font-mono text-neutral-400 flex items-center gap-1">
+                <Clock className="w-3 h-3 text-neutral-400" />
                 <span>CS2 Playtime</span>
               </div>
               <div className="text-base font-bold font-mono text-white mt-1">
@@ -124,12 +124,12 @@ export const SmurfSection: React.FC<SmurfSectionProps> = ({ profile }) => {
                   ? `${smurf_report.cs2_hours.toLocaleString()} hrs`
                   : 'Hidden'}
               </div>
-              <div className="text-[10px] font-mono text-neutral-500 mt-0.5">Recorded Hours</div>
+              <div className="text-xs font-mono text-neutral-400 mt-0.5">Recorded Hours</div>
             </div>
 
             <div className="p-3 bg-neutral-900/60 border border-neutral-800 rounded-lg">
-              <div className="text-[10px] font-mono text-neutral-400 flex items-center gap-1">
-                <Hash className="w-3 h-3 text-neutral-500" />
+              <div className="text-xs font-mono text-neutral-400 flex items-center gap-1">
+                <Hash className="w-3 h-3 text-neutral-400" />
                 <span>Match Volume</span>
               </div>
               <div className="text-base font-bold font-mono text-white mt-1">
@@ -137,12 +137,12 @@ export const SmurfSection: React.FC<SmurfSectionProps> = ({ profile }) => {
                   ? `${smurf_report.total_matches} matches`
                   : 'Incomplete'}
               </div>
-              <div className="text-[10px] font-mono text-neutral-500 mt-0.5">Competitive Matches</div>
+              <div className="text-xs font-mono text-neutral-400 mt-0.5">Competitive Matches</div>
             </div>
 
             <div className="p-3 bg-neutral-900/60 border border-neutral-800 rounded-lg">
-              <div className="text-[10px] font-mono text-neutral-400 flex items-center gap-1">
-                <ArrowUpRight className="w-3 h-3 text-neutral-500" />
+              <div className="text-xs font-mono text-neutral-400 flex items-center gap-1">
+                <ArrowUpRight className="w-3 h-3 text-neutral-400" />
                 <span>Tier Delta</span>
               </div>
               <div className="text-base font-bold font-mono text-white mt-1">
@@ -150,7 +150,7 @@ export const SmurfSection: React.FC<SmurfSectionProps> = ({ profile }) => {
                   ? `${rank_prediction.premier_delta > 0 ? '+' : ''}${rank_prediction.premier_delta.toLocaleString()}`
                   : 'N/A'}
               </div>
-              <div className="text-[10px] font-mono text-neutral-500 mt-0.5">Underplacement</div>
+              <div className="text-xs font-mono text-neutral-400 mt-0.5">Underplacement</div>
             </div>
           </div>
 
@@ -175,7 +175,7 @@ export const SmurfSection: React.FC<SmurfSectionProps> = ({ profile }) => {
                         <div className="font-semibold text-neutral-200">{ev.title}</div>
                         <div className="text-neutral-400 text-[11px] mt-0.5">{ev.description}</div>
                         {ev.observed_value && (
-                          <div className="text-[10px] font-mono text-neutral-500 mt-1">
+                          <div className="text-xs font-mono text-neutral-400 mt-1">
                             Observed: {ev.observed_value} · Weight: {(ev.weight * 100).toFixed(0)}%
                           </div>
                         )}
@@ -199,7 +199,7 @@ export const SmurfSection: React.FC<SmurfSectionProps> = ({ profile }) => {
                         <div className="font-semibold text-neutral-200">{ev.title}</div>
                         <div className="text-neutral-400 text-[11px] mt-0.5">{ev.description}</div>
                         {ev.observed_value && (
-                          <div className="text-[10px] font-mono text-neutral-500 mt-1">
+                          <div className="text-xs font-mono text-neutral-400 mt-1">
                             Observed: {ev.observed_value}
                           </div>
                         )}

@@ -1,7 +1,7 @@
 name: Validation
 on:
   push:
-    branches: [main, 'refactor/**']
+    branches: [main, 'refactor/**', 'feature/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -42,3 +42,33 @@ jobs:
           code=$(curl --silent --show-error -o /tmp/demo-status.json -w '%{http_code}' -X POST http://127.0.0.1:3000/api/v1/demos)
           test "$code" = 501
           node -e 'const a=require("/tmp/demo-status.json"); if(a.success!==false || a.code!=="DEMO_UNAVAILABLE") process.exit(1)'
+
+  sandbox-foundation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      LIVE_PROVIDER_QUERIES: 'false'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build:sandbox
+      - name: Check static export
+        run: |
+          test -f apps/portfolio-demo/out/index.html
+          test ! -d apps/portfolio-demo/out/api
+          if grep -R -l -E 'STEAM_API_KEY|FACEIT_API_KEY|/api/v1/players/' apps/portfolio-demo/out; then exit 1; fi
+      - name: Scan static bundle
+        run: node tools/check-sandbox-bundle.cjs
+      - name: Install isolated browser test tools
+        run: npm ci --prefix tools/e2e --ignore-scripts --no-audit --no-fund
+      - name: Install Chromium and WebKit
+        working-directory: tools/e2e
+        run: npx --no-install playwright install --with-deps chromium webkit
+      - name: Browser end-to-end tests
+        working-directory: tools/e2e
+        run: npm test

@@ -58,3 +58,76 @@ The local application rendered its overview, accepted a sample nickname, recogni
 ### Review status and limitations
 
 Automated validation is confirmed for the application revision named above. The documentation-only update does not change application behavior; any subsequent CI must be assessed against its own revision. Ready for Review is not approval or merge. API compatibility review by the owner remains open. Populated dashboards, actual LIVE integrations, provider terms and schemas, empirical calibration, comprehensive SSRF protection and public deployment security remain unverified. This is a local research prototype, not an anti-cheat verdict system.
+
+
+## 2026-11-28 | v0.6.0 Testing & Security baseline
+
+Exact application revision: 231386d6fd77f8dac1a4f6bfb0da2c209fd91db4.
+[Workflow 46176129862](https://github.com/jakub-iwaszkiewicz-it/cs2-integrity-hub/actions/runs/46176129862) completed with SUCCESS. Both complete job logs were retrieved and inspected.
+
+| Check | Result |
+|---|---|
+| Application dependency installation | PASS |
+| Unit and regression tests | 71 passed, 0 failed, 0 skipped, 0 cancelled, 0 todo |
+| TypeScript, ESLint, production build | PASS |
+| Application production dependency audit | 0 known vulnerabilities at run time |
+| Docker build and runtime | PASS |
+| Offline HTTP smoke | PASS: homepage, provider status 503 LIVE_DISABLED, demo POST 501 DEMO_UNAVAILABLE |
+| Static sandbox build and export check | PASS |
+| Bundle security scan | PASS: 20 text files scanned |
+| Locked Playwright installation | PASS |
+| Chromium and WebKit installation on Ubuntu 24.04 | PASS |
+| Chromium browser executions | 10/10 |
+| WebKit browser executions | 10/10 |
+
+Jobs: validate 141075126063; sandbox-foundation 141075125759. Browser suite: 20 passed in 29.4 seconds with two workers. Tests cover six profiles and sparse data, metric dialog keyboard and focus restoration, fictional comparison, lab presets and policy, viewport widths 390/768/1280/1920, skip link with reduced-motion setting, and API absence. Request guards and console-error assertions passed for the exercised paths. This is not exhaustive browser or WCAG coverage.
+
+Static route build output: 35.1 kB route size, 138 kB First Load JS, 103 kB shared JS. These are build statistics, not Lighthouse or network benchmarks.
+
+### Failure and correction history
+
+- 3e3fc11: 71 tests passed but JSX lint failed; corrected in 75700f3.
+- b68ce49: static export and bundle scan passed, but Playwright 1.58.2 did not support the Ubuntu 26.04 runner. Pinned Ubuntu 24.04 in bb78b64, and added locked installation in preceding commits e345f38 and ca552be.
+- bb78b64: 71/71 unit tests, 18/20 E2E; both engines failed focus containment after Shift+Tab in MetricDetailModal.
+- 231386d: explicit cyclic boundary focus handling and initial focus fixed both failures. No test assertions were modified. The full suite passed.
+
+Nonblocking warnings: older Actions runtime, deprecated punycode and url.parse in tooling, and missing build cache. Docker startup initially reset a connection; bounded retries recovered and all HTTP checks passed. Next.js reported ready in 338 ms.
+
+This record applies to the exact application revision, not subsequent documentation, version or deployment-workflow changes. Final release-candidate push and PR CI, owner visual review, real screenshots, and separate deployment authorization are still required. No public deployment was performed.
+
+## 2026-11-28 | v0.6.0 Final Polish validation
+
+Application HEAD: `e5c1c278853f2884cbc77b2157810329ce1a2c36`. The preceding release candidate `5c84e92` passed 71 unit and 20 browser executions in both push and PR CI (runs 46176655179 and 46176702305, recorded in the project handoff). The Final Polish revision adds four browser scenarios per engine without removing existing assertions.
+
+Both Final Polish runs completed successfully on their first attempt. All four complete job logs and step conclusions were retrieved and inspected.
+
+- [Push CI 46177898883](https://github.com/jakub-iwaszkiewicz-it/cs2-integrity-hub/actions/runs/46177898883): validate 141080654048; sandbox-foundation 141080654297.
+- [PR CI 46177904365](https://github.com/jakub-iwaszkiewicz-it/cs2-integrity-hub/actions/runs/46177904365): validate 141080672528; sandbox-foundation 141080672283. PR checkout was the temporary merge commit `818f2449a071ea1f62afb06f2989cf0ae6a49f30` of the stated feature HEAD into main `49799aa`, not a merge into main.
+
+| Check | Push | PR |
+|---|---|---|
+| Unit/regression executions | 71/71 | 71/71 |
+| Chromium E2E | 14/14 | 14/14 |
+| WebKit E2E | 14/14 | 14/14 |
+| Total executions | 99/99 | 99/99 |
+| Failed or skipped tests | 0 | 0 |
+| Clean installs, typecheck, lint, production build | PASS | PASS |
+| Production dependency audit | 0 known vulnerabilities | 0 known vulnerabilities |
+| Docker build and offline HTTP smoke | PASS | PASS |
+| Static build and export | PASS | PASS |
+| Static bundle scan | PASS, 20 text files | PASS, 20 text files |
+| Locked Playwright install and both browsers | PASS | PASS |
+
+198 successful executions across both workflows, not 198 unique test cases. Browser timings: 41.1 s (push), 30.3 s (PR), two workers. New cases cover canonical skill-index agreement, SVG label bounds, offline diagnostics and keyboard-driven lab recomputation. Existing focus restoration, sparse-data, fictional comparison, viewport, network-guard and API-absence checks still pass.
+
+Static route: 35.6 kB, First Load JS 139 kB, shared JS 103 kB. Docker reported ready in 314 ms (push) and 308 ms (PR); startup connection resets were recovered by bounded retries. HTTP assertions include provider status 503/LIVE_DISABLED and demo POST 501/DEMO_UNAVAILABLE. Deprecated Actions runtime and tooling APIs and missing Next.js build cache remain nonblocking warnings. These build and timing figures are not production benchmarks.
+
+### Owner-operated manual visual review
+
+The owner supplied desktop screenshots and a terminal transcript showing the exact Final Polish HEAD above and no output from `git status --short`. The owner also reported that the Metric Inspector keyboard interaction worked. Review of the supplied screenshots covered 13 planned checkpoints: ATLAS overview; VECTOR Skill Engine; ORBIT Smurf Analysis; CIPHER Integrity; ECHO Raw Sources; ATLAS/VECTOR comparison; default and conflict Data Quality Lab; Metric Inspector; NOVA overview; Data Sources; Demo Analyzer; and responsive overview at emulated 520 and 390 CSS px widths. No visual regression requiring a code change was identified in the displayed areas.
+
+Observed examples include ATLAS skill 63/100, VECTOR skill 92/100, NOVA coverage 2/33 with unavailable indices, default lab results 60.0% and conflict results 55.0% with reduced confidence and ineligibility for further analysis. Screenshots are evidence of the displayed states, not exhaustive interaction tests. Contrast was assessed visually, not measured; emulation is not a physical iPhone or Safari certification. Screenshot files are not published as part of this record.
+
+### Remaining release gates
+
+Documentation changes create a new HEAD requiring fresh push and PR validation. Full WCAG conformance, comprehensive security/secret-history review, separate Playwright dependency audit, empirical calibration, provider authorization and production LIVE security remain unverified. DEM parsing is not implemented. No merge, release, tag or public demo publication is authorized by these results. Keep PR #2 in draft until the separate owner review and approval gates.

@@ -21,7 +21,7 @@ export const MetricGrid: React.FC<MetricGridProps> = ({ metrics }) => {
   const getAgreementBadge = (agreement: string, hasConflict: boolean) => {
     if (hasConflict) {
       return (
-        <span className="flex items-center gap-1 text-[10px] font-mono text-red-400">
+        <span className="flex items-center gap-1 text-[11px] font-mono text-red-400">
           <AlertCircle className="w-3 h-3 text-red-400" />
           <span>CONFLICT</span>
         </span>
@@ -29,15 +29,15 @@ export const MetricGrid: React.FC<MetricGridProps> = ({ metrics }) => {
     }
     switch (agreement) {
       case 'NOT_APPLICABLE':
-        return <span className="text-[10px] font-mono text-neutral-500">SINGLE SOURCE</span>;
+        return <span className="text-[11px] font-mono text-neutral-400">NO COMPARISON</span>;
       case 'VERY_HIGH':
-        return <span className="text-[10px] font-mono text-emerald-400">HIGH AGREE</span>;
+        return <span className="text-[11px] font-mono text-emerald-400">HIGH AGREE</span>;
       case 'HIGH':
-        return <span className="text-[10px] font-mono text-emerald-400/80">AGREE</span>;
+        return <span className="text-[11px] font-mono text-emerald-400/80">AGREE</span>;
       case 'MEDIUM':
-        return <span className="text-[10px] font-mono text-neutral-400">MODERATE</span>;
+        return <span className="text-[11px] font-mono text-neutral-400">MODERATE</span>;
       case 'LOW':
-        return <span className="text-[10px] font-mono text-amber-400">DISPERSION</span>;
+        return <span className="text-[11px] font-mono text-amber-400">DISPERSION</span>;
       default:
         return null;
     }
@@ -55,7 +55,7 @@ export const MetricGrid: React.FC<MetricGridProps> = ({ metrics }) => {
         </div>
 
         {/* Segmented Category Buttons */}
-        <div className="flex items-center gap-1 p-1 bg-neutral-900 border border-neutral-800 rounded-lg text-xs">
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-neutral-900 border border-neutral-800 rounded-lg text-xs">
           {[
             { id: 'all', label: 'All Metrics' },
             { id: 'mechanics', label: 'Mechanics' },
@@ -66,7 +66,8 @@ export const MetricGrid: React.FC<MetricGridProps> = ({ metrics }) => {
           ].map((cat) => (
             <button
               key={cat.id}
-              onClick={() => setActiveCategory(cat.id as any)}
+              aria-pressed={activeCategory === cat.id}
+              onClick={() => setActiveCategory(cat.id as typeof activeCategory)}
               className={`px-3 py-1.5 rounded-md font-mono text-xs transition-colors cursor-pointer ${
                 activeCategory === cat.id
                   ? 'bg-neutral-800 text-sky-400 font-semibold shadow-sm'
@@ -80,12 +81,13 @@ export const MetricGrid: React.FC<MetricGridProps> = ({ metrics }) => {
       </div>
 
       {/* Grid of Metric Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
         {metricList.map((m) => {
           const isObserved = m.source_count > 0 && m.display_value !== 'N/A';
           return (
             <button
               key={m.metric_id}
+              aria-haspopup="dialog"
               onClick={() => setSelectedMetric(m)}
               className={`p-3.5 bg-neutral-900/60 hover:bg-neutral-900/90 border rounded-xl text-left transition-all group flex flex-col justify-between ${
                 m.has_conflict
@@ -95,11 +97,11 @@ export const MetricGrid: React.FC<MetricGridProps> = ({ metrics }) => {
             >
               {/* Header */}
               <div className="flex items-start justify-between gap-2 w-full">
-                <span className="text-xs font-medium text-neutral-300 truncate group-hover:text-sky-300 transition-colors">
+                <span className="text-xs font-medium text-neutral-300 break-words group-hover:text-sky-300 transition-colors">
                   {m.label}
                 </span>
                 {m.source_count > 0 && (
-                  <span className="text-[10px] font-mono text-neutral-500 shrink-0">
+                  <span className="text-[11px] font-mono text-neutral-400 shrink-0">
                     {m.source_count} {m.source_count === 1 ? 'src' : 'srcs'}
                   </span>
                 )}
@@ -107,18 +109,18 @@ export const MetricGrid: React.FC<MetricGridProps> = ({ metrics }) => {
 
               {/* Metric Value */}
               <div className="my-2">
-                <div className={`text-xl sm:text-2xl font-bold font-mono tabular-nums ${isObserved ? 'text-white' : 'text-neutral-500'}`}>
+                <div className={`text-xl sm:text-2xl font-bold font-mono tabular-nums ${isObserved ? 'text-white' : 'text-neutral-400'}`}>
                   {m.display_value}
                 </div>
-                <div className="text-[10px] font-mono text-neutral-500 truncate mt-0.5">
+                <div className="text-[11px] font-mono text-neutral-400 break-words mt-0.5">
                   {isObserved ? m.unit : (
-                    'Not returned by active providers'
+                    'No observed value'
                   )}
                 </div>
               </div>
 
               {/* Footer info: Agreement + Confidence */}
-              <div className="pt-2 border-t border-neutral-800/80 w-full flex items-center justify-between text-[10px]">
+              <div className="pt-2 border-t border-neutral-800/80 w-full flex items-center justify-between flex-wrap gap-1 text-[11px]">
                 {isObserved ? (
                   <>
                     <div>{getAgreementBadge(m.source_agreement, m.has_conflict)}</div>
@@ -127,7 +129,7 @@ export const MetricGrid: React.FC<MetricGridProps> = ({ metrics }) => {
                     </span>
                   </>
                 ) : (
-                  <span className="text-neutral-500 font-mono text-[10px] flex items-center gap-1">
+                  <span className="text-neutral-400 font-mono text-[11px] flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-neutral-600" />
                     <span>N/A • No observed source</span>
                   </span>

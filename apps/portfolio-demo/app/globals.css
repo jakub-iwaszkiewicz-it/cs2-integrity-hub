@@ -1,0 +1,38 @@
+@import "tailwindcss";
+@source "../../../components";
+@source "./";
+
+:where(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Native range inputs retain keyboard and assistive-technology semantics. */
+.lab-range {
+  appearance: none;
+  height: 24px;
+  background: transparent;
+  cursor: pointer;
+}
+.lab-range::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 999px; background: #404040;
+}
+.lab-range::-webkit-slider-thumb {
+  appearance: none; width: 18px; height: 18px; margin-top: -6px;
+  border-radius: 50%; background: #38bdf8; border: 2px solid #0a0a0a;
+}
+.lab-range::-moz-range-track {
+  height: 6px; border-radius: 999px; background: #404040;
+}
+.lab-range::-moz-range-thumb {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: #38bdf8; border: 2px solid #0a0a0a;
+}
+.lab-range:disabled { opacity: .45; cursor: not-allowed; }

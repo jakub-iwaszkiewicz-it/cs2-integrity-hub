@@ -1,68 +1,44 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { LiveDataSource } from '@/lib/data-source/live-source';
 import { UnifiedPlayerProfile } from '@/lib/types/player';
+import { ProfileDashboard } from '@/components/ProfileDashboard';
 import { Navbar } from '@/components/Navbar';
 import { SearchBar } from '@/components/SearchBar';
-import { PlayerHeader } from '@/components/PlayerHeader';
-import { ExecutiveCards } from '@/components/ExecutiveCards';
-import { MetricGrid } from '@/components/MetricGrid';
-import { SkillSection } from '@/components/SkillSection';
-import { SmurfSection } from '@/components/SmurfSection';
-import { IntegritySection } from '@/components/IntegritySection';
-import { RawSourcesTab } from '@/components/RawSourcesTab';
-import { MatchesSection } from '@/components/MatchesSection';
-import { HistorySection } from '@/components/HistorySection';
-import { CompareView } from '@/components/CompareView';
-import { DemoAnalysisView } from '@/components/DemoAnalysisView';
-import { DataSourcesView } from '@/components/DataSourcesView';
-import { LeetifyAttribution } from '@/components/LeetifyAttribution';
-import { ExternalSignalsSection } from '@/components/ExternalSignalsSection';
 import { Shield, AlertCircle, Loader2 } from 'lucide-react';
 
+const liveSource = new LiveDataSource();
+
 export default function HomePage() {
+  const activeRequest = useRef<AbortController | null>(null);
   const [profile, setProfile] = useState<UnifiedPlayerProfile | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [loadingStep, setLoadingStep] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('overview');
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const fetchProfile = async (query: string, force = false) => {
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
     setIsLoading(true);
     setError(null);
     if (!force) setProfile(null);
-    if (force) setIsRefreshing(true);
-
+    setIsRefreshing(force);
     try {
-      setLoadingStep('IDENTIFYING CANONICAL STEAMID64');
-      await new Promise((r) => setTimeout(r, 120));
-
-      setLoadingStep('DISPATCHING PARALLEL DATA PROVIDERS');
-      const url = force
-        ? `/api/v1/players/${encodeURIComponent(query)}/refresh`
-        : `/api/v1/players/${encodeURIComponent(query)}`;
-
-      const method = force ? 'POST' : 'GET';
-      const res = await fetch(url, { method });
-
-      setLoadingStep('NORMALIZING MULTI-SOURCE TELEMETRY');
-      const data = await res.json();
-
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Failed to retrieve unified player profile');
-      }
-
-      setLoadingStep('AGGREGATING CANONICAL METRICS & CONFIDENCE-GATED ANALYSIS');
-      await new Promise((r) => setTimeout(r, 100));
-
-      setProfile(data.profile);
-      setLoadingStep('');
+      const result = await liveSource.getProfile(query, { refresh: force, signal: controller.signal });
+      if (activeRequest.current === controller) setProfile(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown lookup failure');
+      if (activeRequest.current === controller && !controller.signal.aborted) {
+        setError(err instanceof Error ? err.message : 'Unknown lookup failure');
+      }
     } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
+      if (activeRequest.current === controller) {
+        setIsLoading(false);
+        setIsRefreshing(false);
+        activeRequest.current = null;
+      }
     }
   };
 
@@ -74,9 +50,7 @@ export default function HomePage() {
 
   const handleFetchPlayerB = async (steamId: string): Promise<UnifiedPlayerProfile | null> => {
     try {
-      const res = await fetch(`/api/v1/players/${encodeURIComponent(steamId)}`);
-      const data = await res.json();
-      return data.success ? data.profile : null;
+      return await liveSource.getProfile(steamId);
     } catch {
       return null;
     }
@@ -117,10 +91,10 @@ export default function HomePage() {
           <div className="p-6 bg-neutral-900/60 border border-neutral-800 rounded-xl flex flex-col items-center justify-center space-y-3 text-center">
             <Loader2 className="w-6 h-6 text-sky-400 animate-spin" />
             <div className="text-xs font-mono text-sky-400 uppercase tracking-wider font-semibold">
-              {loadingStep || 'QUERYING DATA PROVIDERS...'}
+              REQUESTING PLAYER PROFILE...
             </div>
             <p className="text-xs text-neutral-400 max-w-md">
-              Collecting player-specific data from configured providers, preserving raw values, then normalizing only compatible metrics.
+              Waiting for the local research API to return a profile or an error.
             </p>
           </div>
         )}
@@ -139,58 +113,7 @@ export default function HomePage() {
           </div>
         )}
 
-        {/* Active Profile Render */}
-        {profile && !isLoading && (
-          <div className="space-y-6 sm:space-y-8 animate-fadeIn">
-            {/* Header Profile Identity */}
-            <PlayerHeader profile={profile} />
-            <LeetifyAttribution profile={profile} />
-
-            {/* Executive KPI Cards */}
-            <ExecutiveCards profile={profile} onSelectTab={setActiveTab} />
-
-            {/* Sub-Views Routed by activeTab */}
-            {activeTab === 'overview' && (
-              <div className="space-y-8">
-                {/* Metric Grid */}
-                <MetricGrid metrics={profile.unified_metrics} />
-
-                <ExternalSignalsSection signals={profile.external_signals} lineage={profile.source_lineage} />
-
-                {/* Recent Matches */}
-                <MatchesSection matches={profile.matches} />
-
-                {/* History Progression */}
-                <HistorySection snapshots={profile.history_snapshots} />
-              </div>
-            )}
-
-            {activeTab === 'skill' && <SkillSection profile={profile} />}
-
-            {activeTab === 'smurf' && <SmurfSection profile={profile} />}
-
-            {activeTab === 'integrity' && <IntegritySection profile={profile} />}
-
-            {activeTab === 'raw' && <RawSourcesTab profile={profile} />}
-
-            {activeTab === 'compare' && (
-              <CompareView
-                playerA={profile}
-                onSearchPlayerB={handleFetchPlayerB}
-              />
-            )}
-
-            {activeTab === 'demo' && <DemoAnalysisView />}
-
-            {activeTab === 'sources' && (
-              <DataSourcesView
-                statuses={profile.provider_statuses}
-                onRefreshStatuses={handleRefresh}
-                isLoading={isRefreshing}
-              />
-            )}
-          </div>
-        )}
+        {profile && !isLoading && <ProfileDashboard key={profile.canonical_id} profile={profile} activeTab={activeTab} onSelectTab={setActiveTab} onSearchPlayerB={handleFetchPlayerB} onRefresh={handleRefresh} isRefreshing={isRefreshing} />}
       </main>
 
       {/* Footer */}

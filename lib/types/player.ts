@@ -56,7 +56,10 @@ export type ProviderId =
   | 'zerostrike'
   | 'fullbuy'
   | 'cs2tracker'
-  | 'ccstats';
+  | 'ccstats'
+  | 'sandbox-a'
+  | 'sandbox-b'
+  | 'sandbox-relay';
 
 export type TransportStatus =
   | 'CONNECTED'

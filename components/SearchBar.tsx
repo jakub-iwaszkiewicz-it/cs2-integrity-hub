@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Search, Loader2, ArrowRight } from 'lucide-react';
-import { IdentityResolver } from '@/lib/engine/identity-resolver';
+import { detectInputType } from '@/lib/engine/input-format';
 import { InputType } from '@/lib/types/player';
 
 interface SearchBarProps {
@@ -18,7 +18,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 }) => {
   const [query, setQuery] = useState(initialValue);
   const detectedType: InputType = query.trim()
-    ? IdentityResolver.detectInputType(query).type
+    ? detectInputType(query).type
     : 'UNKNOWN';
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -93,7 +93,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             {getTypeLabel(detectedType) ? (
               <span className="text-sky-400 font-medium">{getTypeLabel(detectedType)}</span>
             ) : (
-              <span className="text-amber-400">Unrecognized structure — will attempt fuzzy lookup</span>
+              <span className="text-amber-400">Unrecognized structure — lookup may be rejected</span>
             )}
           </div>
         )}
