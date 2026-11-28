@@ -7,6 +7,7 @@ import { Users, Loader2, Info } from 'lucide-react';
 
 interface CompareViewProps {
   playerA: UnifiedPlayerProfile;
+  scenarioOptions?: readonly {id:string; nickname:string}[];
   onSearchPlayerB: (id: string) => Promise<UnifiedPlayerProfile | null>;
 }
 
@@ -19,7 +20,7 @@ function display(value: number | null, digits = 1, suffix = ''): string {
   return value === null ? 'N/A' : `${value.toFixed(digits)}${suffix}`;
 }
 
-export const CompareView: React.FC<CompareViewProps> = ({ playerA, onSearchPlayerB }) => {
+export const CompareView: React.FC<CompareViewProps> = ({ playerA, onSearchPlayerB, scenarioOptions }) => {
   const [playerBId, setPlayerBId] = useState('');
   const [playerB, setPlayerB] = useState<UnifiedPlayerProfile | null>(null);
   const [loading, setLoading] = useState(false);
@@ -34,6 +35,8 @@ export const CompareView: React.FC<CompareViewProps> = ({ playerA, onSearchPlaye
       const pB = await onSearchPlayerB(playerBId.trim());
       if (pB) setPlayerB(pB);
       else setError('Player B could not be resolved.');
+    } catch {
+      setError('Player B could not be resolved.');
     } finally {
       setLoading(false);
     }
@@ -73,7 +76,7 @@ export const CompareView: React.FC<CompareViewProps> = ({ playerA, onSearchPlaye
           <p className="text-xs text-neutral-400 mt-0.5">Compares only observed values. Missing data is never converted to zero.</p>
         </div>
         <div className="flex items-center gap-2">
-          <input type="text" value={playerBId} onChange={(e) => setPlayerBId(e.target.value)} placeholder="Player B SteamID64 / URL" className="h-9 px-3 bg-neutral-900 border border-neutral-800 rounded-lg text-xs font-mono text-white placeholder:text-neutral-500 focus:outline-none focus:border-sky-500" />
+          {scenarioOptions ? <select aria-label="Second synthetic profile" value={playerBId} onChange={e=>{setPlayerBId(e.target.value);setPlayerB(null)}} disabled={loading} className="h-9 bg-neutral-900 border border-neutral-800 rounded-lg px-2 text-xs"><option value="">Select scenario</option>{scenarioOptions.filter(s=>s.id!==playerA.canonical_id).map(s=><option key={s.id} value={s.id}>{s.nickname}</option>)}</select> : <input type="text" value={playerBId} onChange={(e) => setPlayerBId(e.target.value)} placeholder="Player B SteamID64 / URL" className="h-9 px-3 bg-neutral-900 border border-neutral-800 rounded-lg text-xs font-mono text-white placeholder:text-neutral-500 focus:outline-none focus:border-sky-500" />}
           <button onClick={handleCompare} disabled={loading || !playerBId.trim()} className="px-3.5 h-9 bg-sky-500 hover:bg-sky-400 text-neutral-950 font-semibold text-xs rounded-lg transition-colors flex items-center gap-1.5 disabled:opacity-50">
             {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <span>Compare</span>}
           </button>
@@ -85,8 +88,8 @@ export const CompareView: React.FC<CompareViewProps> = ({ playerA, onSearchPlaye
       {!playerB ? (
         <div className="p-10 bg-neutral-900/40 border border-dashed border-neutral-800 rounded-xl text-center space-y-2">
           <Users className="w-8 h-8 text-neutral-500 mx-auto" />
-          <div className="text-sm font-semibold text-white">Enter any second player</div>
-          <p className="text-xs text-neutral-400">The same SteamID resolver and provider pipeline will build Player B independently.</p>
+          <div className="text-sm font-semibold text-white">{scenarioOptions ? 'Select a second fictional profile' : 'Enter any second player'}</div>
+          <p className="text-xs text-neutral-400">{scenarioOptions ? 'Both profiles use the same offline analytical engines.' : 'The same SteamID resolver and provider pipeline will build Player B independently.'}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
