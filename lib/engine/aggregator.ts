@@ -20,6 +20,7 @@ export class StatisticsAggregator {
       if (!Number.isFinite(raw.raw_value) || !MetricNormalizer.CANONICAL_SPECS[raw.metric_id]) continue;
       if (![raw.confidence, raw.source_reliability, raw.methodology_compatibility].every((v) => Number.isFinite(v) && v >= 0 && v <= 1)) continue;
       if (raw.methodology_compatibility < 0.5 || raw.confidence === 0 || raw.source_reliability === 0) continue;
+      if (raw.sample_size !== null && (!Number.isSafeInteger(raw.sample_size) || raw.sample_size < 0)) continue;
       const normalized = MetricNormalizer.normalizeRawValue(raw);
       if (!Number.isFinite(normalized.normalized_value)) continue;
       const list = grouped.get(normalized.metric_id) || [];
@@ -77,7 +78,7 @@ export class StatisticsAggregator {
       };
     }
 
-    const aggregationCandidates = sources.filter((source) => source.aggregation_allowed !== false && originKey(source) !== 'leetify');
+    const aggregationCandidates = sources.filter((source) => source.aggregation_allowed === true && originKey(source) !== 'leetify');
     // Prevent double counting when two websites expose the same underlying telemetry source.
     // Example: csst.at can mirror Leetify values. The strongest observation wins within an independence group.
     const byIndependence = new Map<string, RawMetricValue>();
@@ -119,7 +120,7 @@ export class StatisticsAggregator {
       };
     }
 
-    const protectedSources = sources.filter((source) => source.aggregation_allowed === false);
+    const protectedSources = sources.filter((source) => source.aggregation_allowed !== true || originKey(source) === 'leetify');
     if (eligible.length < 2 && protectedSources.length > 0) {
       const direct = [...sources].sort((a, b) =>
         (b.source_reliability * b.confidence * b.methodology_compatibility) -
@@ -150,7 +151,7 @@ export class StatisticsAggregator {
     if (eligible.length === 1) {
       const source = eligible[0];
       const value = source.normalized_value;
-      const excludedCount = sources.filter((item) => item.aggregation_allowed === false).length;
+      const excludedCount = sources.filter((item) => item.aggregation_allowed !== true || originKey(item) === 'leetify').length;
       return {
         metric_id: metricId,
         label: source.raw_name || spec.label,
@@ -217,7 +218,7 @@ export class StatisticsAggregator {
     const disagreementPenalty = hasConflict ? 0.3 : agreement === 'LOW' ? 0.14 : agreement === 'MEDIUM' ? 0.05 : 0;
     const windowPenalty = mixesLifetimeAndRecent ? 0.08 : 0;
     const confidence = Math.max(0, Math.min(0.97, avgConfidence + sourceBoost - disagreementPenalty - windowPenalty));
-    const excludedCount = sources.filter((item) => item.aggregation_allowed === false).length;
+    const excludedCount = sources.filter((item) => item.aggregation_allowed !== true || originKey(item) === 'leetify').length;
 
     return {
       metric_id: metricId,
