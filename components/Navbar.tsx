@@ -37,7 +37,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-neutral-800/80 bg-neutral-950/90 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 min-h-14 flex flex-wrap items-center justify-between gap-2 py-2">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 min-h-14 flex flex-wrap items-center justify-between gap-2 py-2">
         {/* Zone 1: Single text element wordmark */}
         <div className="flex items-center gap-2">
           <Shield className="w-5 h-5 text-sky-400 shrink-0" />
@@ -80,7 +80,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <Database className="w-3.5 h-3.5 text-emerald-400" />
             <span>
-              {availableSourcesCount > 0 ? (synthetic ? `${availableSourcesCount} Fixtures` : `${availableSourcesCount}/${totalSourcesCount} Feeds`) : 'Sources'}
+              {availableSourcesCount > 0 ? (synthetic ? `${availableSourcesCount} ${availableSourcesCount === 1 ? 'Fixture' : 'Fixtures'}` : `${availableSourcesCount}/${totalSourcesCount} Feeds`) : 'Sources'}
             </span>
           </button>
 
@@ -103,6 +103,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {navItems.map((item) => (
           <button
             key={`mob-${item.id}`}
+            aria-current={currentTab === item.id ? 'page' : undefined}
             onClick={() => onSelectTab(item.id)}
             className={`whitespace-nowrap py-2 px-1 transition-colors ${
               currentTab === item.id ? 'text-sky-400 font-semibold' : 'hover:text-neutral-200'
