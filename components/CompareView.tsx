@@ -75,15 +75,15 @@ export const CompareView: React.FC<CompareViewProps> = ({ playerA, onSearchPlaye
           <h2 className="text-base font-bold text-white tracking-tight flex items-center gap-2"><Users className="w-4 h-4 text-sky-400" /><span>Head-to-Head Comparison</span></h2>
           <p className="text-xs text-neutral-400 mt-0.5">Compares only observed values. Missing data is never converted to zero.</p>
         </div>
-        <div className="flex items-center gap-2">
-          {scenarioOptions ? <select aria-label="Second synthetic profile" value={playerBId} onChange={e=>{setPlayerBId(e.target.value);setPlayerB(null)}} disabled={loading} className="h-9 bg-neutral-900 border border-neutral-800 rounded-lg px-2 text-xs"><option value="">Select scenario</option>{scenarioOptions.filter(s=>s.id!==playerA.canonical_id).map(s=><option key={s.id} value={s.id}>{s.nickname}</option>)}</select> : <input type="text" value={playerBId} onChange={(e) => setPlayerBId(e.target.value)} placeholder="Player B SteamID64 / URL" className="h-9 px-3 bg-neutral-900 border border-neutral-800 rounded-lg text-xs font-mono text-white placeholder:text-neutral-500 focus:outline-none focus:border-sky-500" />}
+        <div className="flex flex-wrap items-center gap-2">
+          {scenarioOptions ? <select aria-label="Second synthetic profile" value={playerBId} onChange={e=>{setPlayerBId(e.target.value);setPlayerB(null)}} disabled={loading} className="h-9 bg-neutral-900 border border-neutral-800 rounded-lg px-2 text-xs"><option value="">Select scenario</option>{scenarioOptions.filter(s=>s.id!==playerA.canonical_id).map(s=><option key={s.id} value={s.id}>{s.nickname}</option>)}</select> : <input aria-label="Second player identifier" type="text" value={playerBId} onChange={(e) => setPlayerBId(e.target.value)} placeholder="Player B SteamID64 / URL" className="min-w-0 max-w-full h-9 px-3 bg-neutral-900 border border-neutral-800 rounded-lg text-xs font-mono text-white placeholder:text-neutral-500 focus:outline-none focus:border-sky-500" />}
           <button onClick={handleCompare} disabled={loading || !playerBId.trim()} className="px-3.5 h-9 bg-sky-500 hover:bg-sky-400 text-neutral-950 font-semibold text-xs rounded-lg transition-colors flex items-center gap-1.5 disabled:opacity-50">
             {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <span>Compare</span>}
           </button>
         </div>
       </div>
 
-      {error && <div className="p-3 border border-red-900/50 bg-red-950/20 rounded-lg text-xs text-red-300">{error}</div>}
+      {error && <div role="alert" className="p-3 border border-red-900/50 bg-red-950/20 rounded-lg text-xs text-red-300">{error}</div>}
 
       {!playerB ? (
         <div className="p-10 bg-neutral-900/40 border border-dashed border-neutral-800 rounded-xl text-center space-y-2">
@@ -93,7 +93,7 @@ export const CompareView: React.FC<CompareViewProps> = ({ playerA, onSearchPlaye
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-5 p-5 bg-neutral-900/60 border border-neutral-800 rounded-xl flex flex-col items-center justify-between">
+          <div className="lg:col-span-5 min-w-0 p-5 bg-neutral-900/60 border border-neutral-800 rounded-xl flex flex-col items-center justify-between">
             <div className="w-full flex items-center justify-between text-xs font-mono text-neutral-400 mb-2"><span className="text-sky-400 font-semibold">{playerA.nickname}</span><span>VS</span><span className="text-amber-400 font-semibold">{playerB.nickname}</span></div>
             {radarData.length >= 3 && radarData.every(d=>d.value !== null && d.secondaryValue !== null) ? (
               <RadarChart data={radarData.map(d=>({...d,value:d.value!,secondaryValue:d.secondaryValue!}))} size={300} primaryLabel={playerA.nickname} secondaryLabel={playerB.nickname} />
@@ -103,7 +103,7 @@ export const CompareView: React.FC<CompareViewProps> = ({ playerA, onSearchPlaye
             <div className="w-full text-center text-[11px] font-mono text-neutral-500 pt-3 border-t border-neutral-800">Observed source coverage: {playerA.data_coverage_percentage}% vs {playerB.data_coverage_percentage}%</div>
           </div>
 
-          <div className="lg:col-span-7 p-5 bg-neutral-900/60 border border-neutral-800 rounded-xl space-y-4">
+          <div className="lg:col-span-7 min-w-0 p-5 bg-neutral-900/60 border border-neutral-800 rounded-xl space-y-4">
             <div className="flex items-center justify-between text-xs font-mono text-neutral-400 pb-2 border-b border-neutral-800"><span className="uppercase tracking-wider">Metrics</span><span>Source-aware values</span></div>
             <div className="space-y-2">
               {comparisonMetrics.map((row) => {
