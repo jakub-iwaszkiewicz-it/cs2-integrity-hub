@@ -167,3 +167,77 @@ test('live data source rejects a synthetic response',async()=>{
   const source=new LiveDataSource(async()=>new Response(JSON.stringify({success:true,profile:{steam_id:'sandbox:atlas',nickname:'Atlas',is_demo_mode:true}})));
   await assert.rejects(source.getProfile('synthetic'),{code:'INVALID_RESPONSE'});
 });
+
+const { listScenarios, getScenario } = require('../lib/sandbox/scenarios.ts');
+const { buildSyntheticObservations } = require('../lib/sandbox/fixtures.ts');
+const { buildSandboxProfile } = require('../lib/sandbox/profile-builder.ts');
+const { SandboxDataSource } = require('../lib/data-source/sandbox-source.ts');
+test('sandbox exposes exactly six unique fictional scenarios',()=>{
+  const scenarios=listScenarios();assert.equal(scenarios.length,6);
+  assert.equal(new Set(scenarios.map(s=>s.id)).size,6);
+  assert.ok(scenarios.every(s=>s.id.startsWith('sandbox:')));
+});
+test('sandbox scenario definitions are isolated from caller mutations',()=>{
+  const a=getScenario('sandbox:atlas');a.values.adr=999;a.bans[0]=true;
+  assert.equal(getScenario('sandbox:atlas').values.adr,82);
+  assert.equal(getScenario('sandbox:atlas').bans[0],false);
+});
+test('all sandbox profiles are deterministic and explicitly synthetic',()=>{
+  for(const s of listScenarios()){
+    const a=buildSandboxProfile(s), b=buildSandboxProfile(s);
+    assert.deepEqual(a,b);assert.equal(a.is_demo_mode,true);
+    assert.equal(a.steam_id,s.id);assert.equal(a.profile_url,'');assert.equal(a.avatar_url,'');
+    assert.equal(a.total_queried_sources_count,0);
+    assert.ok(a.provider_statuses.every(p=>p.id.startsWith('sandbox:') || p.id.startsWith('sandbox-')));
+    assert.ok(a.provider_statuses.every(p=>p.transport_status==='NOT_TESTED' && p.endpoint_url===''));
+    assert.ok(a.integrity_report.suspicious_events.length===0);
+  }
+});
+test('sandbox fixtures normalize fractional percentages through real aggregator',()=>{
+  const raw=buildSyntheticObservations(getScenario('sandbox:atlas'));
+  const b=raw.find(x=>x.metric_id==='headshot_percentage'&&x.provider==='sandbox-b');
+  assert.equal(b.raw_value,.48);assert.equal(b.raw_scale.max,1);
+  assert.equal(A.aggregateAll(raw).headshot_percentage.value,48);
+});
+test('NOVA keeps missing metrics and observed zero distinct',()=>{
+  const p=buildSandboxProfile(getScenario('sandbox:nova'));
+  assert.equal(p.unified_metrics.aim_score.display_value,'N/A');
+  assert.equal(p.unified_metrics.utility_damage_per_round.value,0);
+  assert.ok(p.unified_metrics.utility_damage_per_round.source_count>0);
+  assert.equal(p.skill_report.heuristic_skill_index,null);
+  assert.equal(p.integrity_report.anomaly_score,null);
+  assert.equal(p.ban_statuses.vac,'UNKNOWN');
+});
+test('ECHO retains relay provenance but counts two independent origins and flags conflict',()=>{
+  const p=buildSandboxProfile(getScenario('sandbox:echo')),m=p.unified_metrics.headshot_percentage;
+  assert.equal(m.source_count,3);assert.equal(m.independent_source_count,2);
+  assert.equal(m.aggregation_source_count,2);assert.equal(m.has_conflict,true);
+});
+test('VECTOR high mechanical performance alone does not increase anomaly score',()=>{
+  const p=buildSandboxProfile(getScenario('sandbox:vector'));
+  assert.notEqual(p.integrity_report.anomaly_score,null);
+  assert.equal(p.integrity_report.anomaly_score,0);
+});
+test('ORBIT rank estimate is computed and CIPHER simulated restriction is explicitly labeled',()=>{
+  const orbit=buildSandboxProfile(getScenario('sandbox:orbit'));
+  assert.ok(orbit.rank_prediction.expected_premier>orbit.premier_rating);
+  const cipher=buildSandboxProfile(getScenario('sandbox:cipher'));
+  assert.equal(cipher.ban_statuses.vac,'BANNED');
+  assert.ok(cipher.integrity_report.anomaly_score>0);
+  assert.ok(cipher.integrity_report.supporting_evidence.every(e=>e.title.startsWith('Synthetic: ')));
+  const record=cipher.integrity_report.supporting_evidence.find(e=>e.id==='integrity-vac-record');
+  assert.equal(record.weight,0);assert.match(record.description,/Simulated/);
+});
+test('sandbox data source is offline, rejects unknown IDs, and returns fresh profiles',async()=>{
+  const source=new SandboxDataSource();
+  const original=global.fetch;try{
+    global.fetch=async()=>{assert.fail('Sandbox must not fetch')};
+    for(const s of listScenarios()) await source.getProfile(s.id);
+    await assert.rejects(source.getProfile('real-player'),{code:'SANDBOX_NOT_FOUND'});
+    await assert.rejects(source.getProfile('sandbox:unknown'),{code:'SANDBOX_NOT_FOUND'});
+    const a=await source.getProfile('sandbox:atlas');a.nickname='changed';
+    assert.equal((await source.getProfile('sandbox:atlas',{refresh:true})).nickname,'ATLAS');
+    const c=new AbortController();c.abort();
+    await assert.rejects(source.getProfile('sandbox:atlas',{signal:c.signal}),{name:'AbortError'});
+  }finally{global.fetch=original}
+});
