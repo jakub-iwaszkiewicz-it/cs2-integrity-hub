@@ -216,6 +216,7 @@ export type AnalysisStatus = 'AVAILABLE' | 'PARTIAL' | 'INSUFFICIENT_DATA';
 export type SkillClassification =
   | 'Below Expected'
   | 'Expected'
+  | 'Rank Context Unavailable'
   | 'Above Expected'
   | 'Significantly Above Expected'
   | 'Insufficient Data';
@@ -224,16 +225,18 @@ export interface SkillReport {
   analysis_status: AnalysisStatus;
   based_on_metrics: CanonicalMetricId[];
   skill_score: number;
+  /** @deprecated Not a population percentile. */
   skill_percentile: number;
+  heuristic_skill_index: number | null;
   confidence: number;
   classification: SkillClassification;
   rank_baseline_premier: number;
-  rank_fit_delta: number;
-  mechanics_score: number;
-  combat_score: number;
-  game_sense_score: number;
-  utility_score: number;
-  consistency_score: number;
+  rank_fit_delta: number | null;
+  mechanics_score: number | null;
+  combat_score: number | null;
+  game_sense_score: number | null;
+  utility_score: number | null;
+  consistency_score: number | null;
   supporting_evidence: EvidenceItem[];
   contradicting_evidence: EvidenceItem[];
   model_version: string;
@@ -244,12 +247,12 @@ export interface RankPredictionReport {
   analysis_status: AnalysisStatus;
   based_on_metrics: CanonicalMetricId[];
   current_premier: number | null;
-  expected_premier: number;
+  expected_premier: number | null;
   premier_delta: number | null;
   current_faceit_elo: number | null;
   current_faceit_level: number | null;
-  expected_faceit_elo: number;
-  expected_faceit_level: number;
+  expected_faceit_elo: number | null;
+  expected_faceit_level: number | null;
   faceit_delta: number | null;
   confidence: number;
   rank_bucket: string;
@@ -263,13 +266,16 @@ export type SmurfClassification = 'Low Evidence' | 'Moderate Pattern Score' | 'E
 export type SmurfHypothesis =
   | 'ALTERNATE ACCOUNT PATTERN'
   | 'RANK MISMATCH'
+  | 'NO CLEAR PATTERN'
   | 'RETURNING PLAYER'
   | 'NEW ACCOUNT WITH PRIOR EXPERIENCE'
   | 'INSUFFICIENT DATA';
 
 export interface SmurfReport {
   analysis_status: AnalysisStatus;
+  /** @deprecated Not a probability. */
   smurf_probability: number;
+  alternate_account_pattern_score: number | null;
   classification: SmurfClassification;
   hypothesis: SmurfHypothesis;
   confidence: number;
@@ -312,7 +318,7 @@ export interface BanStatuses { vac: BanStatus; community: BanStatus; faceit: Ban
 
 export interface IntegrityReport {
   analysis_status: AnalysisStatus;
-  anomaly_score: number;
+  anomaly_score: number | null;
   classification: IntegrityClassification;
   confidence: number;
   vac_banned: boolean | null;
@@ -322,9 +328,9 @@ export interface IntegrityReport {
   ban_statuses: BanStatuses;
   ban_details?: string;
   demo_coverage_rounds: number;
-  statistical_aim_anomaly: number;
-  vision_anomaly: number;
-  consistency_anomaly: number;
+  statistical_aim_anomaly: number | null;
+  vision_anomaly: number | null;
+  consistency_anomaly: number | null;
   supporting_evidence: EvidenceItem[];
   contradicting_evidence: EvidenceItem[];
   suspicious_events: SuspiciousEvent[];

@@ -69,7 +69,7 @@ export class IdentityResolver {
     if (!match) return null;
     const authServer = BigInt(match[1]);
     const authId = BigInt(match[2]);
-    return steamAccountTo64(authId * 2n + authServer);
+    return steamAccountTo64(authId * BigInt('2') + authServer);
   }
 
   public static steam3ToSteam64(steam3: string): string | null {

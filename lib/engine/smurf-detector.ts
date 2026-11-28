@@ -11,7 +11,7 @@ function observed(metrics: Record<CanonicalMetricId, UnifiedMetric>, id: Canonic
 }
 
 export class SmurfDetector {
-  public static readonly MODEL_VERSION = 'cs2-smurf-heuristic-v2.0';
+  public static readonly MODEL_VERSION = 'cs2-smurf-heuristic-v2.1';
 
   public static analyzeSmurfProbability(
     metrics: Record<CanonicalMetricId, UnifiedMetric>,
@@ -20,17 +20,22 @@ export class SmurfDetector {
     totalMatches: number | null,
     currentPremier: number | null,
     expectedPremier: number | null,
-    skillPercentile: number | null
+    skillIndex: number | null
   ): SmurfReport {
+    const valid = (v: number | null) => v !== null && Number.isFinite(v) && v >= 0 ? v : null;
+    accountAgeYears = valid(accountAgeYears); cs2Hours = valid(cs2Hours); totalMatches = valid(totalMatches);
+    currentPremier = valid(currentPremier); expectedPremier = valid(expectedPremier); skillIndex = valid(skillIndex);
+    if (currentPremier === 0) currentPremier = null;
     const aim = observed(metrics, 'aim_score');
     const kd = observed(metrics, 'kd_ratio');
     const adr = observed(metrics, 'adr');
     const contextSignals = [accountAgeYears, cs2Hours, totalMatches, currentPremier].filter((value) => value !== null).length;
 
-    if (expectedPremier === null || expectedPremier <= 0 || skillPercentile === null || skillPercentile <= 0 || contextSignals < 2 || (!aim && !kd && !adr)) {
+    if (expectedPremier === null || expectedPremier <= 0 || skillIndex === null || skillIndex <= 0 || contextSignals < 2 || (!aim && !kd && !adr)) {
       return {
         analysis_status: 'INSUFFICIENT_DATA',
         smurf_probability: 0,
+        alternate_account_pattern_score: null,
         classification: 'Insufficient Data',
         hypothesis: 'INSUFFICIENT DATA',
         confidence: 0,
@@ -59,7 +64,7 @@ export class SmurfDetector {
     }
 
     if (accountAgeYears !== null) {
-      if (accountAgeYears < 1 && skillPercentile >= 85) {
+      if (accountAgeYears < 1 && skillIndex >= 85) {
         score += 22;
         supporting.push({ id: 'smurf-young-skilled', title: 'Young Steam account with high observed skill', description: 'A young account combined with strong gameplay metrics is consistent with prior experience on another account, but it is not proof of intentional smurfing.', observed_value: `${accountAgeYears.toFixed(1)} years`, weight: 0.75, confidence: 0.72, direction: 'SUPPORTING' });
       } else if (accountAgeYears >= 5) {
@@ -80,7 +85,7 @@ export class SmurfDetector {
     }
 
     if (totalMatches !== null) {
-      if (totalMatches < 50 && skillPercentile >= 85) {
+      if (totalMatches < 50 && skillIndex >= 85) {
         score += 13;
         supporting.push({ id: 'smurf-low-match-sample', title: 'High output in a small tracked match sample', description: 'The tracked match history is short relative to the observed skill estimate.', observed_value: totalMatches, weight: 0.55, confidence: 0.6, direction: 'SUPPORTING' });
       } else if (totalMatches > 350) {
@@ -89,24 +94,26 @@ export class SmurfDetector {
       }
     }
 
-    const smurfProbability = Math.max(0, Math.min(100, Math.round(score)));
+    const patternScore = Math.max(0, Math.min(100, Math.round(score)));
     let classification: SmurfClassification = 'Low Evidence';
-    if (smurfProbability >= 70) classification = 'High Pattern Score';
-    else if (smurfProbability >= 45) classification = 'Elevated Pattern Score';
-    else if (smurfProbability >= 25) classification = 'Moderate Pattern Score';
+    if (patternScore >= 70) classification = 'High Pattern Score';
+    else if (patternScore >= 45) classification = 'Elevated Pattern Score';
+    else if (patternScore >= 25) classification = 'Moderate Pattern Score';
 
-    let hypothesis: SmurfHypothesis = 'RANK MISMATCH';
-    if (smurfProbability < 25) hypothesis = 'RANK MISMATCH';
-    else if (accountAgeYears !== null && accountAgeYears < 1.5 && skillPercentile >= 85) hypothesis = 'NEW ACCOUNT WITH PRIOR EXPERIENCE';
+    let hypothesis: SmurfHypothesis = 'NO CLEAR PATTERN';
+    if (patternScore < 25) hypothesis = 'NO CLEAR PATTERN';
+    else if (accountAgeYears !== null && accountAgeYears < 1.5 && skillIndex >= 85) hypothesis = 'NEW ACCOUNT WITH PRIOR EXPERIENCE';
     else if (accountAgeYears !== null && accountAgeYears >= 4 && cs2Hours !== null && cs2Hours < 500) hypothesis = 'RETURNING PLAYER';
-    else if (smurfProbability >= 70 && currentPremier !== null && rankDelta > 6500 && accountAgeYears !== null && accountAgeYears < 2) hypothesis = 'ALTERNATE ACCOUNT PATTERN';
+    else if (patternScore >= 70 && currentPremier !== null && rankDelta > 6500 && accountAgeYears !== null && accountAgeYears < 2) hypothesis = 'ALTERNATE ACCOUNT PATTERN';
+    else if (currentPremier !== null && rankDelta > 3000) hypothesis = 'RANK MISMATCH';
 
     const knownSignals = [accountAgeYears, cs2Hours, totalMatches, currentPremier].filter((value) => value !== null).length;
     const confidence = Math.min(0.72, 0.28 + knownSignals * 0.08 + Math.min(0.16, (aim ? 0.05 : 0) + (kd ? 0.05 : 0) + (adr ? 0.05 : 0)));
 
     return {
       analysis_status: knownSignals >= 4 ? 'AVAILABLE' : 'PARTIAL',
-      smurf_probability: smurfProbability,
+      smurf_probability: patternScore,
+      alternate_account_pattern_score: patternScore,
       classification,
       hypothesis,
       confidence: Number(confidence.toFixed(2)),

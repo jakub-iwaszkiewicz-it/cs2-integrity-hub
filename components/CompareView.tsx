@@ -29,6 +29,7 @@ export const CompareView: React.FC<CompareViewProps> = ({ playerA, onSearchPlaye
     if (!playerBId.trim()) return;
     setLoading(true);
     setError(null);
+    setPlayerB(null);
     try {
       const pB = await onSearchPlayerB(playerBId.trim());
       if (pB) setPlayerB(pB);
@@ -53,7 +54,7 @@ export const CompareView: React.FC<CompareViewProps> = ({ playerA, onSearchPlaye
   const comparisonMetrics = playerB ? [
     { label: 'Premier Rating', a: playerA.premier_rating, b: playerB.premier_rating, aText: playerA.premier_rating?.toLocaleString() ?? 'N/A', bText: playerB.premier_rating?.toLocaleString() ?? 'N/A' },
     { label: 'FACEIT ELO', a: playerA.faceit_elo, b: playerB.faceit_elo, aText: playerA.faceit_elo?.toLocaleString() ?? 'N/A', bText: playerB.faceit_elo?.toLocaleString() ?? 'N/A' },
-    { label: 'Skill Score', a: skillAReady ? playerA.skill_report.skill_score : null, b: skillBReady ? playerB.skill_report.skill_score : null, aText: skillAReady ? String(playerA.skill_report.skill_score) : 'N/A', bText: skillBReady ? String(playerB.skill_report.skill_score) : 'N/A' },
+    { label: 'Heuristic Skill Score', a: skillAReady ? playerA.skill_report.skill_score : null, b: skillBReady ? playerB.skill_report.skill_score : null, aText: skillAReady ? String(playerA.skill_report.skill_score) : 'N/A', bText: skillBReady ? String(playerB.skill_report.skill_score) : 'N/A' },
     { label: 'Aim Score', a: metricValue(playerA, 'aim_score'), b: metricValue(playerB, 'aim_score'), aText: display(metricValue(playerA, 'aim_score')), bText: display(metricValue(playerB, 'aim_score')) },
     { label: 'ADR', a: metricValue(playerA, 'adr'), b: metricValue(playerB, 'adr'), aText: display(metricValue(playerA, 'adr')), bText: display(metricValue(playerB, 'adr')) },
     { label: 'K/D Ratio', a: metricValue(playerA, 'kd_ratio'), b: metricValue(playerB, 'kd_ratio'), aText: display(metricValue(playerA, 'kd_ratio'), 2), bText: display(metricValue(playerB, 'kd_ratio'), 2) },
@@ -91,8 +92,8 @@ export const CompareView: React.FC<CompareViewProps> = ({ playerA, onSearchPlaye
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-5 p-5 bg-neutral-900/60 border border-neutral-800 rounded-xl flex flex-col items-center justify-between">
             <div className="w-full flex items-center justify-between text-xs font-mono text-neutral-400 mb-2"><span className="text-sky-400 font-semibold">{playerA.nickname}</span><span>VS</span><span className="text-amber-400 font-semibold">{playerB.nickname}</span></div>
-            {radarData.length ? (
-              <RadarChart data={radarData} size={300} primaryLabel={playerA.nickname} secondaryLabel={playerB.nickname} />
+            {radarData.length >= 3 && radarData.every(d=>d.value !== null && d.secondaryValue !== null) ? (
+              <RadarChart data={radarData.map(d=>({...d,value:d.value!,secondaryValue:d.secondaryValue!}))} size={300} primaryLabel={playerA.nickname} secondaryLabel={playerB.nickname} />
             ) : (
               <div className="py-20 px-4 text-center text-xs text-neutral-500 flex flex-col items-center gap-2"><Info className="w-5 h-5" /><span>Radar withheld because at least one player lacks enough observed metrics for the skill heuristic.</span></div>
             )}

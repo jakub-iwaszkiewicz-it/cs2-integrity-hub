@@ -95,3 +95,9 @@ test('case variants of a source do not inflate independence',()=>{const m=metric
 test('display-only observations cannot enter analytical aggregation',()=>{const raw=[observation(90,{analysis_allowed:false}),observation(40,{provider:'csstats',independence_key:'csstats'})];assert.equal(A.aggregateForAnalysis(raw).headshot_percentage.value,40)});
 test('protected observations and Leetify mirrors are not analytical inputs',()=>{for(const patch of [{aggregation_allowed:false},{independence_key:' Leetify '},{analysis_allowed:false}]){assert.equal(analysisAllowed(observation(90,patch)),false);assert.equal(A.aggregateForAnalysis([observation(90,patch)]).headshot_percentage.source_count,0)}});
 test('conflicting metrics are not usable for analysis',()=>{const {analyticalMetricUsable}=require('../lib/engine/metric-policy.ts');assert.equal(analyticalMetricUsable(metric([observation(10),observation(90,{provider:'csstats',independence_key:'b'})])),false)});
+
+const { SkillEngine } = require('../lib/engine/skill-engine.ts');
+const { RankPredictor } = require('../lib/engine/rank-predictor.ts');
+test('missing skill dimensions and estimates are null',()=>{const m=A.aggregateAll([]);const s=SkillEngine.analyzeSkill(m,null,null);assert.equal(s.heuristic_skill_index,null);assert.equal(s.utility_score,null);assert.equal(RankPredictor.predictRank(m,null,null,null).expected_premier,null)});
+test('official sanctions alone do not manufacture a telemetry score',()=>{const r=I.analyzeIntegrity(A.aggregateAll([]),true,false,null);assert.equal(r.ban_statuses.vac,'BANNED');assert.equal(r.anomaly_score,null);assert.equal(r.vision_anomaly,null);assert.equal(r.analysis_status,'INSUFFICIENT_DATA')});
+test('missing alternate-account score is null',()=>{assert.equal(S.analyzeSmurfProbability(A.aggregateAll([]),null,null,null,null,null,null).alternate_account_pattern_score,null)});

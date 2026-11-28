@@ -22,7 +22,7 @@ function component(parts: WeightedPart[]): { score: number; metrics: CanonicalMe
 }
 
 export class SkillEngine {
-  public static readonly MODEL_VERSION = 'cs2-skill-heuristic-v2.0';
+  public static readonly MODEL_VERSION = 'cs2-skill-heuristic-v2.1';
 
   public static analyzeSkill(
     metrics: Record<CanonicalMetricId, UnifiedMetric>,
@@ -105,15 +105,16 @@ export class SkillEngine {
         based_on_metrics: basedOn,
         skill_score: 0,
         skill_percentile: 0,
+        heuristic_skill_index: null,
         confidence: 0,
         classification: 'Insufficient Data',
         rank_baseline_premier: 0,
-        rank_fit_delta: 0,
-        mechanics_score: mechanics.score ? Math.round(mechanics.score) : 0,
-        combat_score: combat.score ? Math.round(combat.score) : 0,
-        game_sense_score: gameSense.score ? Math.round(gameSense.score) : 0,
-        utility_score: utilityComponent.score ? Math.round(utilityComponent.score) : 0,
-        consistency_score: consistency.score ? Math.round(consistency.score) : 0,
+        rank_fit_delta: null,
+        mechanics_score: mechanics.metrics.length ? Math.round(mechanics.score) : null,
+        combat_score: combat.metrics.length ? Math.round(combat.score) : null,
+        game_sense_score: gameSense.metrics.length ? Math.round(gameSense.score) : null,
+        utility_score: utilityComponent.metrics.length ? Math.round(utilityComponent.score) : null,
+        consistency_score: consistency.metrics.length ? Math.round(consistency.score) : null,
         supporting_evidence: [],
         contradicting_evidence: [],
         model_version: this.MODEL_VERSION,
@@ -123,12 +124,13 @@ export class SkillEngine {
 
     const componentWeight = components.reduce((sum, part) => sum + part.weight, 0);
     const skillScore = Math.round(components.reduce((sum, part) => sum + part.value * part.weight, 0) / componentWeight);
-    const percentile = Math.round(clamp(100 / (1 + Math.exp(-0.075 * (skillScore - 55))), 1, 99));
+    const heuristicIndex = Math.round(clamp(100 / (1 + Math.exp(-0.075 * (skillScore - 55))), 1, 99));
     const rankBaselinePremier = Math.round(clamp(1200 + skillScore * 250 + Math.max(0, skillScore - 80) * 180, 1000, 33000));
-    const rankFitDelta = currentPremier !== null ? rankBaselinePremier - currentPremier : 0;
+    const rankFitDelta = currentPremier !== null && Number.isFinite(currentPremier) && currentPremier > 0 ? rankBaselinePremier - currentPremier : null;
 
-    let classification: SkillClassification = 'Expected';
-    if (currentPremier !== null) {
+    let classification: SkillClassification = 'Rank Context Unavailable';
+    if (rankFitDelta !== null) {
+      classification = 'Expected';
       if (rankFitDelta > 5000) classification = 'Significantly Above Expected';
       else if (rankFitDelta > 2200) classification = 'Above Expected';
       else if (rankFitDelta < -3500) classification = 'Below Expected';
@@ -158,16 +160,17 @@ export class SkillEngine {
       analysis_status: status,
       based_on_metrics: basedOn,
       skill_score: skillScore,
-      skill_percentile: percentile,
+      skill_percentile: heuristicIndex,
+      heuristic_skill_index: heuristicIndex,
       confidence: Number(confidence.toFixed(2)),
       classification,
       rank_baseline_premier: rankBaselinePremier,
       rank_fit_delta: rankFitDelta,
-      mechanics_score: Math.round(mechanics.score),
-      combat_score: Math.round(combat.score),
-      game_sense_score: Math.round(gameSense.score),
-      utility_score: Math.round(utilityComponent.score),
-      consistency_score: Math.round(consistency.score),
+      mechanics_score: mechanics.metrics.length ? Math.round(mechanics.score) : null,
+      combat_score: combat.metrics.length ? Math.round(combat.score) : null,
+      game_sense_score: gameSense.metrics.length ? Math.round(gameSense.score) : null,
+      utility_score: utilityComponent.metrics.length ? Math.round(utilityComponent.score) : null,
+      consistency_score: consistency.metrics.length ? Math.round(consistency.score) : null,
       supporting_evidence: supportingEvidence,
       contradicting_evidence: contradictingEvidence,
       model_version: this.MODEL_VERSION,

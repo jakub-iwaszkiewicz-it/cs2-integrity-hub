@@ -10,14 +10,14 @@ import {
 } from '@/lib/types/player';
 
 import { banStatuses } from './ban-status';
-import { analyticalMetricUsable } from './metric-policy';
+import { analyticalMetricUsable, independentAnalysisCount } from './metric-policy';
 
 function observedMetric(
   metrics: Record<CanonicalMetricId, UnifiedMetric>,
   id: CanonicalMetricId
 ): number | null {
   const metric = metrics[id];
-  if (!analyticalMetricUsable(metric)) return null;
+  if (!analyticalMetricUsable(metric) || metric.confidence < 0.5 || !metric.sources.some(source => source.sample_size !== null && source.sample_size >= 10)) return null;
   return metric.value;
 }
 
@@ -26,7 +26,7 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 export class IntegrityEngine {
-  public static readonly MODEL_VERSION = 'cs2-integrity-heuristic-v2.0';
+  public static readonly MODEL_VERSION = 'cs2-integrity-heuristic-v2.1';
 
   public static analyzeIntegrity(
     metrics: Record<CanonicalMetricId, UnifiedMetric>,
@@ -49,45 +49,41 @@ export class IntegrityEngine {
     const contradicting: EvidenceItem[] = [];
     let anomalyScore = 0;
     let statisticalAimAnomaly = 0;
-    let consistencyAnomaly = 0;
 
     // Official moderation / anti-cheat records are factual account signals, not proof about a specific match.
     if (vacBanned) {
-      anomalyScore = Math.max(anomalyScore, 92);
       supporting.push({
         id: 'integrity-vac-record',
         title: 'Official VAC record detected',
         description: 'Steam reports a Valve Anti-Cheat ban on the account. This is an authoritative account-status signal, but it does not by itself attribute cheating to any specific match analyzed here.',
         observed_value: 'VAC record present',
-        weight: 1,
+        weight: 0,
         confidence: 1,
-        direction: 'SUPPORTING',
+        direction: 'NEUTRAL',
       });
     }
 
     if (faceitBanned) {
-      anomalyScore = Math.max(anomalyScore, 72);
       supporting.push({
         id: 'integrity-faceit-record',
         title: 'Active FACEIT ban record detected',
         description: 'FACEIT reports an active restriction for this account. The restriction reason should be inspected in the provider source before drawing conclusions.',
         observed_value: 'FACEIT restriction present',
-        weight: 0.9,
+        weight: 0,
         confidence: 0.98,
-        direction: 'SUPPORTING',
+        direction: 'NEUTRAL',
       });
     }
 
     if (communityBanned) {
-      anomalyScore = Math.max(anomalyScore, 35);
       supporting.push({
         id: 'integrity-community-record',
         title: 'Steam Community restriction detected',
-        description: 'Steam reports an account-level Community restriction. This is not equivalent to a cheating ban and therefore receives limited integrity weight.',
+        description: 'Steam reports an account-level Community restriction. This is not equivalent to a cheating ban and is recorded separately from telemetry scoring.',
         observed_value: 'Community restriction present',
-        weight: 0.45,
+        weight: 0,
         confidence: 0.98,
-        direction: 'SUPPORTING',
+        direction: 'NEUTRAL',
       });
     }
 
@@ -152,8 +148,7 @@ export class IntegrityEngine {
     }
 
     if (aim !== null && aim >= 96) {
-      anomalyScore += 8;
-      statisticalAimAnomaly += 12;
+      // High skill alone is contextual, not anomaly evidence.
       supporting.push({
         id: 'integrity-aim-high',
         title: 'Very high mechanical aim rating',
@@ -169,8 +164,7 @@ export class IntegrityEngine {
 
     if (hs !== null && kd !== null) {
       if (hs >= 80 && kd >= 1.7) {
-        anomalyScore += 10;
-        consistencyAnomaly += 16;
+        // High HS and K/D alone do not establish an anomaly.
         supporting.push({
           id: 'integrity-hs-kd-outlier',
           title: 'High headshot share combined with high K/D',
@@ -207,18 +201,16 @@ export class IntegrityEngine {
       });
     }
 
-    const hasOfficialSignal = vacBanned || communityBanned || faceitBanned;
-    const enoughTelemetry = telemetrySignals.length >= 3;
-    const analysisStatus: IntegrityReport['analysis_status'] = hasOfficialSignal
-      ? 'AVAILABLE'
-      : enoughTelemetry
-        ? (telemetrySignals.length >= 5 ? 'AVAILABLE' : 'PARTIAL')
-        : 'INSUFFICIENT_DATA';
+    const ids: CanonicalMetricId[] = ['aim_score','headshot_percentage','kd_ratio','reaction_time_ms','crosshair_placement','counter_strafing'];
+    const used = ids.filter(id => observedMetric(metrics,id) !== null).map(id => metrics[id]);
+    const enoughTelemetry = telemetrySignals.length >= 3 && independentAnalysisCount(used) >= 2;
+    const analysisStatus: IntegrityReport['analysis_status'] = enoughTelemetry
+      ? (telemetrySignals.length >= 5 ? 'AVAILABLE' : 'PARTIAL') : 'INSUFFICIENT_DATA';
 
     if (analysisStatus === 'INSUFFICIENT_DATA') {
       return {
         analysis_status: analysisStatus,
-        anomaly_score: 0,
+        anomaly_score: null,
         classification: 'Insufficient Data',
         confidence: 0,
         vac_banned: vacBanned,
@@ -227,9 +219,9 @@ export class IntegrityEngine {
         faceit_banned: faceitBanned,
         ban_statuses: banStatuses(vacBanned, communityBanned, faceitBanned),
         demo_coverage_rounds: demoRoundsAnalyzed,
-        statistical_aim_anomaly: 0,
-        vision_anomaly: 0,
-        consistency_anomaly: 0,
+        statistical_aim_anomaly: null,
+        vision_anomaly: null,
+        consistency_anomaly: null,
         supporting_evidence: supporting,
         contradicting_evidence: contradicting,
         suspicious_events: [],
@@ -245,8 +237,7 @@ export class IntegrityEngine {
 
     // No demo means no line-of-sight / event-level vision analysis. Never manufacture suspicious events.
     const telemetryCoverage = clamp(telemetrySignals.length / 6, 0, 1);
-    const baseConfidence = hasOfficialSignal ? 0.9 : 0.3 + telemetryCoverage * 0.32;
-    const confidence = clamp(baseConfidence + (demoRoundsAnalyzed > 0 ? 0.12 : 0), 0, hasOfficialSignal ? 0.98 : 0.68);
+    const confidence = clamp(used.reduce((sum,m)=>sum+m.confidence,0)/used.length * telemetryCoverage, 0, 0.68);
 
     return {
       analysis_status: analysisStatus,
@@ -266,9 +257,9 @@ export class IntegrityEngine {
             ? 'Steam reports a Community restriction.'
             : undefined,
       demo_coverage_rounds: demoRoundsAnalyzed,
-      statistical_aim_anomaly: clamp(Math.round(statisticalAimAnomaly), 0, 100),
-      vision_anomaly: 0,
-      consistency_anomaly: clamp(Math.round(consistencyAnomaly), 0, 100),
+      statistical_aim_anomaly: reactionTime !== null || crosshairPlacement !== null ? clamp(Math.round(statisticalAimAnomaly), 0, 100) : null,
+      vision_anomaly: null,
+      consistency_anomaly: null, // No longitudinal consistency model is implemented.
       supporting_evidence: supporting,
       contradicting_evidence: contradicting,
       suspicious_events: [],

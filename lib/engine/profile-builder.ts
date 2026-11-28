@@ -272,7 +272,7 @@ export class ProfileBuilder {
       analyticalMatches,
       analyticalPremier,
       rankPrediction.analysis_status === 'INSUFFICIENT_DATA' ? null : rankPrediction.expected_premier,
-      skillReport.analysis_status === 'INSUFFICIENT_DATA' ? null : skillReport.skill_percentile
+      skillReport.analysis_status === 'INSUFFICIENT_DATA' ? null : skillReport.heuristic_skill_index
     );
     const integrityReport = IntegrityEngine.analyzeIntegrity(
       analysisMetrics,

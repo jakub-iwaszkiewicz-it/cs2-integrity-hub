@@ -23,3 +23,7 @@ The legacy smurf_probability field is an uncalibrated score out of 100, not a pr
 ## Refactor work in progress
 
 Dashboard observations and analytical inputs are separated. Explicit analysis or aggregation exclusions and Leetify-origin observations are excluded from the analytical dataset. Origin keys are case-normalized. This conservative code policy does not establish provider authorization. Official ban status is tri-state; missing or malformed responses are unknown, and third-party claims do not establish official status. Live queries remain disabled by default.
+
+## v0.5.3 analytical contracts (work in progress)
+
+The legacy skill_percentile and smurf_probability fields are retained for compatibility only; use nullable heuristic_skill_index and alternate_account_pattern_score. Rank estimates and missing skill dimensions are nullable. Confidence is a heuristic data-quality index, not a calibrated probability. Official bans are separate from telemetry scores. Integrity screening requires at least three usable metrics, two independent origin groups, quality >= 0.5 and a known sample of at least ten for each used metric. These are conservative engineering gates, not validated statistical thresholds. High aim and HS/KD alone do not increase the anomaly score. Vision and longitudinal consistency are unavailable.

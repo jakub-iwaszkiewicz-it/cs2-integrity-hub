@@ -26,7 +26,7 @@ function eloToLevel(elo: number): number {
 }
 
 export class RankPredictor {
-  public static readonly MODEL_VERSION = 'cs2-rank-heuristic-v2.0';
+  public static readonly MODEL_VERSION = 'cs2-rank-heuristic-v2.1';
 
   public static predictRank(
     metrics: Record<CanonicalMetricId, UnifiedMetric>,
@@ -62,12 +62,12 @@ export class RankPredictor {
         analysis_status: 'INSUFFICIENT_DATA',
         based_on_metrics: basedOn,
         current_premier: currentPremier,
-        expected_premier: 0,
+        expected_premier: null,
         premier_delta: null,
         current_faceit_elo: currentFaceitElo,
         current_faceit_level: currentFaceitLevel,
-        expected_faceit_elo: 0,
-        expected_faceit_level: 0,
+        expected_faceit_elo: null,
+        expected_faceit_level: null,
         faceit_delta: null,
         confidence: 0,
         rank_bucket: 'Insufficient data',

@@ -25,7 +25,7 @@ export const SmurfSection: React.FC<SmurfSectionProps> = ({ profile }) => {
           <Info className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <div className="text-sm font-semibold text-neutral-100">Insufficient data for a alternate-account pattern score</div>
-            <p className="text-xs text-neutral-400 leading-relaxed">The app withheld the percentage instead of treating missing hours, match volume, rank or performance metrics as evidence. Add real provider coverage and refresh the profile.</p>
+            <p className="text-xs text-neutral-400 leading-relaxed">The app withheld the score instead of treating missing hours, match volume, rank or performance metrics as evidence. Add real provider coverage and refresh the profile.</p>
           </div>
         </div>
       </div>
@@ -38,7 +38,7 @@ export const SmurfSection: React.FC<SmurfSectionProps> = ({ profile }) => {
       <div className="border-b border-neutral-800 pb-3">
         <h2 className="text-base font-bold text-white tracking-tight flex items-center gap-2">
           <UserCheck className="w-4 h-4 text-amber-400" />
-          <span>Smurf & Alternate Account Detection Engine</span>
+          <span>Smurf & Alternate Account Pattern Screening</span>
         </h2>
         <p className="text-xs text-neutral-400 mt-0.5">
           Multi-signal heuristic differentiating rank mismatch, returning-player patterns and possible alternate-account patterns. Intent is never treated as fact.
@@ -56,7 +56,7 @@ export const SmurfSection: React.FC<SmurfSectionProps> = ({ profile }) => {
 
             <div className="mt-3 flex items-baseline gap-2">
               <span className="text-4xl font-bold font-mono tabular-nums text-white">
-                {smurf_report.smurf_probability}/100
+                {smurf_report.alternate_account_pattern_score}/100
               </span>
               <span className="text-xs font-mono text-neutral-400">Heuristic /100</span>
             </div>
@@ -71,7 +71,7 @@ export const SmurfSection: React.FC<SmurfSectionProps> = ({ profile }) => {
           {/* Primary Hypothesis Card */}
           <div className="p-3.5 bg-neutral-950 border border-neutral-800 rounded-lg space-y-1.5">
             <div className="text-[10px] font-mono text-neutral-500 uppercase tracking-wider">
-              Primary Diagnostic Hypothesis
+              Possible pattern
             </div>
             <div className="text-sm font-bold text-sky-400">
               {smurf_report.hypothesis}
@@ -85,6 +85,7 @@ export const SmurfSection: React.FC<SmurfSectionProps> = ({ profile }) => {
                 'Mature account tenure with low recent CS2 playtime, consistent with an experienced player re-calibrating after an inactivity hiatus.'}
               {smurf_report.hypothesis === 'NEW ACCOUNT WITH PRIOR EXPERIENCE' &&
                 'Fresh account registration exhibiting advanced counter-strafing, pre-aim, and crosshair placement consistent with competitive FPS transition.'}
+              {smurf_report.hypothesis === 'NO CLEAR PATTERN' && 'No clear pattern is supported by the available context.'}
               {smurf_report.hypothesis === 'INSUFFICIENT DATA' &&
                 'Available real provider data is insufficient for a responsible heuristic score.'}
             </p>
@@ -92,7 +93,7 @@ export const SmurfSection: React.FC<SmurfSectionProps> = ({ profile }) => {
 
           <div className="text-[11px] font-mono text-neutral-500 pt-2 border-t border-neutral-800 flex justify-between">
             <span>Model: {smurf_report.model_version}</span>
-            <span>Confidence: {(smurf_report.confidence * 100).toFixed(0)}%</span>
+            <span>Data quality: {(smurf_report.confidence * 100).toFixed(0)}/100</span>
           </div>
         </div>
 

@@ -10,10 +10,10 @@ export function parseStrictNumeric(value: unknown): number | null {
 }
 
 // Public individual Steam accounts use a 32-bit account number.
-const STEAM_BASE = 76561197960265728n;
-const MAX_ACCOUNT_ID = 4294967295n;
+const STEAM_BASE = BigInt('76561197960265728');
+const MAX_ACCOUNT_ID = BigInt('4294967295');
 export function steamAccountTo64(accountId: bigint): string | null {
-  return accountId > 0n && accountId <= MAX_ACCOUNT_ID
+  return accountId > BigInt('0') && accountId <= MAX_ACCOUNT_ID
     ? (STEAM_BASE + accountId).toString()
     : null;
 }
