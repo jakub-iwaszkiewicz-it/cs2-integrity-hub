@@ -14,7 +14,7 @@ const { SmurfDetector: S } = require('../lib/engine/smurf-detector.ts');
 const { DemoParserService: D } = require('../lib/engine/demo-parser.ts');
 const { validLookup, liveQueriesEnabled } = require('../lib/engine/query-policy.ts');
 function observation(value, patch = {}) {
-  return { metric_id:'headshot_percentage', provider:'faceit', provider_name:'Synthetic source', raw_name:'HS', raw_value:value, normalized_value:value, raw_scale:{min:0,max:100}, unit:'%', sample_size:20, match_window:'last_20', fetched_at:'2026-01-01T00:00:00Z', source_reliability:.8, methodology_compatibility:1, confidence:.8, independence_key:'source-a', ...patch };
+  return { metric_id:'headshot_percentage', provider:'faceit', provider_name:'Synthetic source', raw_name:'HS', raw_value:value, normalized_value:value, raw_scale:{min:0,max:100}, unit:'%', sample_size:20, match_window:'last_20', fetched_at:'2026-01-01T00:00:00Z', source_reliability:.8, methodology_compatibility:1, confidence:.8, independence_key:'source-a', aggregation_allowed:true, analysis_allowed:true, ...patch };
 }
 const metric = xs => A.aggregateAll(xs).headshot_percentage;
 test('missing metric remains N/A, not observed zero',()=>{const m=metric([]);assert.equal(m.display_value,'N/A');assert.equal(m.source_count,0);assert.equal(m.confidence,0)});
@@ -130,3 +130,20 @@ test('aborted parent prevents request',async()=>{const c=new AbortController();c
 test('diagnostic secrets are redacted',()=>{assert.deepEqual(redactDiagnostics({api_key:'abc',nested:{authorization:'Bearer x'},url:'https://csrep.gg?token=abc&x=1',count:0}),{api_key:'[REDACTED]',nested:{authorization:'[REDACTED]'},url:'https://csrep.gg?token=[REDACTED]&x=1',count:0})});
 
 test('bounded response body uses an ArrayBuffer and handles no-content status',async()=>{const bytes=await readBoundedBody(new Response('abc'));assert.equal(bytes.buffer instanceof ArrayBuffer,true);const original=global.fetch;try{global.fetch=async()=>new Response(null,{status:204});const response=await safeProviderFetch('https://csstats.gg');assert.equal(response.status,204);assert.equal(await response.text(),'')}finally{global.fetch=original}});
+
+test('unknown local usage permission cannot authorize derived analysis',()=>{
+  for(const patch of [{aggregation_allowed:undefined},{analysis_allowed:undefined}]) assert.equal(A.aggregateForAnalysis([observation(40,patch)]).headshot_percentage.source_count,0);
+  const m=metric([observation(40,{aggregation_allowed:undefined})]);
+  assert.equal(m.aggregation_source_count,0); assert.equal(m.value,40);
+});
+test('invalid sample sizes are excluded before aggregation',()=>{
+  for(const sample_size of [-100,1.5,Infinity,NaN]) assert.equal(metric([observation(40,{sample_size})]).source_count,0);
+});
+test('integrity cannot use a mixed known and unknown sample metric',()=>{
+  const m=A.aggregateForAnalysis([
+    observation(50), observation(50,{provider:'csstats',independence_key:'source-b',sample_size:null}),
+    observation(1.2,{metric_id:'kd_ratio',unit:'ratio',raw_scale:{min:0,max:4}}),
+    observation(80,{metric_id:'aim_score',unit:'score (0-100)',provider:'csstats',independence_key:'source-b'})
+  ]);
+  assert.equal(I.analyzeIntegrity(m,null,null,null).analysis_status,'INSUFFICIENT_DATA');
+});
