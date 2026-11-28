@@ -46,3 +46,21 @@ The browser/Next.js process does not pretend to parse CS2 demos. Demo routes cur
 Live lookup is disabled by default. The code is retained for local research after provider review. The cache is bounded to 128 profiles; this is not a production security boundary.
 
 Official sanctions are separate from telemetry. Missing analytical outputs can be null. Network egress and DNS/IP controls remain necessary before public deployment.
+
+
+## v0.6.0 | Dual target architecture
+
+The runtime and identity sections above describe the local LIVE target. The separate static target uses apps/portfolio-demo with Next.js output export, trailing slashes and base path /cs2-integrity-hub. No server API routes are included in that target.
+
+```text
+Scenario allowlist -> synthetic observations -> StatisticsAggregator
+  -> display metrics + policy-filtered analytical metrics
+  -> SkillEngine / RankPredictor / SmurfDetector / IntegrityEngine
+  -> UnifiedPlayerProfile -> ProfileDashboard
+```
+
+The pure input-format module is shared with the server resolver without importing network logic into search UI. PlayerDataSource defines a profile retrieval contract; LiveDataSource calls the local API and SandboxDataSource accepts only fictional identifiers. The static page uses the deterministic sandbox builder directly for initial rendering and scenario selection, and SandboxDataSource for comparison. Both use the same builder. is_demo_mode distinguishes synthetic presentation; it is not an authorization boundary. Physical separation of the static build is the deployment boundary.
+
+lib/sandbox contains scenarios, fixtures, profile-builder, history and data-quality-lab. The builder calls existing analytical engines; the historical snapshots recompute results from fictional historical inputs. The lab calls aggregateAll and aggregateForAnalysis and uses the shared aggregation weight formula. The shared ProfileDashboard and mode-aware components avoid duplication of presentation. No real provider credentials are needed for the static build or its runtime.
+
+Browser tests serve the static export under its intended base path using a loopback-only test server. The separate local Next.js application retains its API routes and default disabled LIVE setting. No production public LIVE architecture is approved.
