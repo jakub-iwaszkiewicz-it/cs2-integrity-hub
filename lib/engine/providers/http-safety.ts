@@ -14,7 +14,7 @@ export function validateProviderUrl(input: string): URL {
   return url;
 }
 
-export async function readBoundedBody(response: Response, maxBytes = MAX_RESPONSE_BYTES): Promise<Uint8Array> {
+export async function readBoundedBody(response: Response, maxBytes = MAX_RESPONSE_BYTES): Promise<Uint8Array<ArrayBuffer>> {
   const length = response.headers.get('content-length');
   if (length !== null && Number(length) > maxBytes) {
     void response.body?.cancel().catch(() => {});
