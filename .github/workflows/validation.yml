@@ -30,3 +30,15 @@ jobs:
         if: success() || failure()
       - run: npm audit --omit=dev
         if: success() || failure()
+      - name: Docker build and offline HTTP smoke
+        run: |
+          docker compose build
+          docker compose up -d
+          trap 'docker compose logs --tail=60; docker compose down' EXIT
+          curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 2 http://127.0.0.1:3000/ > /dev/null
+          code=$(curl --silent --show-error -o /tmp/provider-status.json -w '%{http_code}' http://127.0.0.1:3000/api/v1/providers/status)
+          test "$code" = 503
+          node -e 'const a=require("/tmp/provider-status.json"); if(a.success!==false || a.code!=="LIVE_DISABLED") process.exit(1)'
+          code=$(curl --silent --show-error -o /tmp/demo-status.json -w '%{http_code}' -X POST http://127.0.0.1:3000/api/v1/demos)
+          test "$code" = 501
+          node -e 'const a=require("/tmp/demo-status.json"); if(a.success!==false || a.code!=="DEMO_UNAVAILABLE") process.exit(1)'
