@@ -147,3 +147,23 @@ test('integrity cannot use a mixed known and unknown sample metric',()=>{
   ]);
   assert.equal(I.analyzeIntegrity(m,null,null,null).analysis_status,'INSUFFICIENT_DATA');
 });
+
+const { detectInputType } = require('../lib/engine/input-format.ts');
+const { LiveDataSource } = require('../lib/data-source/live-source.ts');
+test('shared syntax detection retains resolver compatibility',()=>{
+  for(const input of ['synthetic-nickname','STEAM_1:0:1','[U:1:1]','https://steamcommunity.com/id/synthetic','https://faceit.com/en/players/synthetic','not a valid lookup']) assert.deepEqual(detectInputType(input),IdentityResolver.detectInputType(input));
+});
+test('live data source preserves request method and error contract',async()=>{
+  let request;
+  const source=new LiveDataSource(async(url,init)=>{request={url,init};return new Response(JSON.stringify({success:false,error:'Disabled',code:'LIVE_DISABLED',retryable:false}),{status:503})});
+  await assert.rejects(source.getProfile('synthetic',{refresh:true}),{name:'ProfileRequestError',code:'LIVE_DISABLED',retryable:false});
+  assert.equal(request.url,'/api/v1/players/synthetic/refresh');assert.equal(request.init.method,'POST');
+});
+test('live data source rejects sandbox identifiers without network access',async()=>{
+  const source=new LiveDataSource(async()=>{assert.fail('Network must not be called')});
+  await assert.rejects(source.getProfile('sandbox:atlas'),{code:'INVALID_INPUT'});
+});
+test('live data source rejects a synthetic response',async()=>{
+  const source=new LiveDataSource(async()=>new Response(JSON.stringify({success:true,profile:{steam_id:'sandbox:atlas',nickname:'Atlas',is_demo_mode:true}})));
+  await assert.rejects(source.getProfile('synthetic'),{code:'INVALID_RESPONSE'});
+});
