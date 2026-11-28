@@ -21,6 +21,9 @@ export const IntegritySection: React.FC<IntegritySectionProps> = ({ profile }) =
           </h2>
           <p className="text-xs text-neutral-400 mt-0.5">Conservative screening based only on real provider telemetry and authoritative ban records.</p>
         </div>
+        <div className="p-3 bg-neutral-900 border border-neutral-800 rounded-lg text-xs text-neutral-300">
+          Official status: VAC {integrity_report.ban_statuses.vac} · Community {integrity_report.ban_statuses.community} · FACEIT {integrity_report.ban_statuses.faceit}
+        </div>
         <div className="p-6 bg-neutral-900/60 border border-amber-900/40 rounded-xl flex items-start gap-3">
           <Info className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
           <div className="space-y-1">
@@ -71,7 +74,7 @@ export const IntegritySection: React.FC<IntegritySectionProps> = ({ profile }) =
 
             <div className="mt-2 text-xs font-mono">
               <span className="text-neutral-400">Classification: </span>
-              <span className={integrity_report.anomaly_score >= 45 ? 'text-amber-400 font-semibold' : 'text-emerald-400 font-semibold'}>
+              <span className={(integrity_report.anomaly_score ?? 0) >= 45 ? 'text-amber-400 font-semibold' : 'text-emerald-400 font-semibold'}>
                 {integrity_report.classification}
               </span>
             </div>
@@ -85,28 +88,28 @@ export const IntegritySection: React.FC<IntegritySectionProps> = ({ profile }) =
             <div className="space-y-1.5 text-xs font-mono">
               <div className="flex items-center justify-between">
                 <span className="text-neutral-400">Valve Anti-Cheat (VAC):</span>
-                {integrity_report.vac_banned ? (
+                {integrity_report.vac_banned === true ? (
                   <span className="text-red-400 font-bold flex items-center gap-1">
                     <ShieldAlert className="w-3.5 h-3.5" /> ACTIVE BAN
                   </span>
                 ) : (
-                  <span className="text-emerald-400">CLEAN</span>
+                  <span className={integrity_report.vac_banned === false ? 'text-emerald-400' : 'text-neutral-400'}>{integrity_report.vac_banned === false ? 'NONE REPORTED' : 'UNKNOWN'}</span>
                 )}
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-neutral-400">Community Bans:</span>
-                {integrity_report.community_banned ? (
+                {integrity_report.community_banned === true ? (
                   <span className="text-amber-400 font-bold">RESTRICTED</span>
                 ) : (
-                  <span className="text-emerald-400">CLEAN</span>
+                  <span className={integrity_report.community_banned === false ? 'text-emerald-400' : 'text-neutral-400'}>{integrity_report.community_banned === false ? 'NONE REPORTED' : 'UNKNOWN'}</span>
                 )}
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-neutral-400">FACEIT Platform:</span>
-                {integrity_report.faceit_banned ? (
+                {integrity_report.faceit_banned === true ? (
                   <span className="text-red-400 font-bold">BANNED</span>
                 ) : (
-                  <span className="text-emerald-400">CLEAN</span>
+                  <span className={integrity_report.faceit_banned === false ? 'text-emerald-400' : 'text-neutral-400'}>{integrity_report.faceit_banned === false ? 'NONE REPORTED' : 'UNKNOWN'}</span>
                 )}
               </div>
             </div>
@@ -114,7 +117,7 @@ export const IntegritySection: React.FC<IntegritySectionProps> = ({ profile }) =
 
           <div className="text-[11px] font-mono text-neutral-500 pt-2 border-t border-neutral-800 flex justify-between">
             <span>Model: {integrity_report.model_version}</span>
-            <span>Confidence: {(integrity_report.confidence * 100).toFixed(0)}%</span>
+            <span>Data quality: {(integrity_report.confidence * 100).toFixed(0)}/100</span>
           </div>
         </div>
 
@@ -128,7 +131,7 @@ export const IntegritySection: React.FC<IntegritySectionProps> = ({ profile }) =
                 <span>Aim Mechanics Anomaly</span>
               </div>
               <div className="text-xl font-bold font-mono text-white">
-                {integrity_report.statistical_aim_anomaly}%
+                {integrity_report.statistical_aim_anomaly === null ? 'N/A' : integrity_report.statistical_aim_anomaly + '/100'}
               </div>
               <div className="text-[10px] font-mono text-neutral-500">
                 Provider aim telemetry only
@@ -141,7 +144,7 @@ export const IntegritySection: React.FC<IntegritySectionProps> = ({ profile }) =
                 <span>Vision & Line of Sight</span>
               </div>
               <div className="text-xl font-bold font-mono text-white">
-                {integrity_report.vision_anomaly}%
+                {integrity_report.vision_anomaly === null ? 'N/A' : integrity_report.vision_anomaly + '/100'}
               </div>
               <div className="text-[10px] font-mono text-neutral-500">
                 Requires real DEM evidence
@@ -151,10 +154,10 @@ export const IntegritySection: React.FC<IntegritySectionProps> = ({ profile }) =
             <div className="p-3.5 bg-neutral-900/60 border border-neutral-800 rounded-lg space-y-1">
               <div className="text-[10px] font-mono text-neutral-400 flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-neutral-500" />
-                <span>Reaction Latency</span>
+                <span>Longitudinal Consistency</span>
               </div>
               <div className="text-xl font-bold font-mono text-white">
-                {integrity_report.consistency_anomaly}%
+                {integrity_report.consistency_anomaly === null ? 'N/A' : integrity_report.consistency_anomaly + '/100'}
               </div>
               <div className="text-[10px] font-mono text-neutral-500">
                 Provider statistical context

@@ -1,3 +1,4 @@
+import { safeProviderFetch } from './http-safety';
 // csst.at public profile adapter.
 // Uses the publicly visible profile page only. No login, CAPTCHA bypass, or private endpoint access.
 // Important: the advanced telemetry block on csst.at can mirror Leetify-origin data. Those observations
@@ -144,7 +145,7 @@ export class CSSTProviderAdapter implements ProviderAdapter {
     const url = `${BASE_URL}/profile/${encodeURIComponent(profileKey)}`;
 
     try {
-      const response = await fetch(url, {
+      const response = await safeProviderFetch(url, {
         signal,
         headers: {
           Accept: 'text/html,application/xhtml+xml',
@@ -196,7 +197,7 @@ export class CSSTProviderAdapter implements ProviderAdapter {
       };
     } catch (error) {
       const aborted = error instanceof Error && error.name === 'AbortError';
-      return this.empty(start, now, aborted ? 408 : 0, 'NO_PLAYER_DATA', error instanceof Error ? error.message : 'Failed to read csst.at public profile.', aborted ? 'TIMEOUT' : 'ERROR');
+      return this.empty(start, now, aborted ? 408 : 0, 'NO_PLAYER_DATA', 'Failed to read csst.at public profile.', aborted ? 'TIMEOUT' : 'ERROR');
     }
   }
 

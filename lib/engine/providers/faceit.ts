@@ -1,8 +1,11 @@
+import { safeProviderFetch } from './http-safety';
 // FACEIT Data API Adapter
 
 import { ProviderAdapter, ProviderFetchResult } from './types';
 import { MatchSummary, ProviderHealth, RawMetricValue } from '@/lib/types/player';
 import { average, flattenPrimitiveFields, normalizePercent, parseNumeric, pickNumeric, uniqueStrings } from './utils';
+
+import { faceitBanFlag } from '../ban-status';
 
 const BASE_URL = 'https://open.faceit.com/data/v4';
 type AnyRecord = Record<string, any>;
@@ -35,6 +38,9 @@ function createMetric(
     methodology_compatibility: compatibility,
     confidence,
     source_origin: 'FACEIT Data API',
+    independence_key: 'faceit',
+    aggregation_allowed: true,
+    analysis_allowed: true,
   };
 }
 
@@ -57,25 +63,6 @@ function averageRecent(items: AnyRecord[], aliases: string[]): { value: number; 
   return value === null ? null : { value, key: observedKey, count: values.length };
 }
 
-
-function isBanActive(ban: AnyRecord): boolean {
-  const raw = ban?.ends_at ?? ban?.endsAt;
-  if (raw === null || raw === undefined || raw === '') return true;
-  if (typeof raw === 'number' && Number.isFinite(raw)) {
-    const ms = raw > 1e12 ? raw : raw * 1000;
-    return ms > Date.now();
-  }
-  if (typeof raw === 'string') {
-    const numeric = Number(raw);
-    if (Number.isFinite(numeric) && raw.trim() !== '') {
-      const ms = numeric > 1e12 ? numeric : numeric * 1000;
-      return ms > Date.now();
-    }
-    const parsed = Date.parse(raw);
-    return Number.isFinite(parsed) ? parsed > Date.now() : true;
-  }
-  return true;
-}
 
 function parseFaceitMatches(items: AnyRecord[]): MatchSummary[] {
   return items.slice(0, 20).map((item, index) => {
@@ -165,7 +152,7 @@ export class FaceitProviderAdapter implements ProviderAdapter {
     const headers = { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' };
 
     try {
-      const playerRes = await fetch(`${BASE_URL}/players?game=cs2&game_player_id=${encodeURIComponent(steamId)}`, { headers, signal });
+      const playerRes = await safeProviderFetch(`${BASE_URL}/players?game=cs2&game_player_id=${encodeURIComponent(steamId)}`, { headers, signal });
       if (playerRes.status === 404) return this.empty(start, now, 404, 'CONNECTED', 'NO_PLAYER_DATA', 'No FACEIT CS2 profile linked to this SteamID64.');
       if (playerRes.status === 429) return this.empty(start, now, 429, 'RATE_LIMITED', 'INTEGRATION_UNAVAILABLE', 'FACEIT rate limit reached.');
       if (playerRes.status === 401 || playerRes.status === 403) return this.empty(start, now, playerRes.status, 'AUTH_REQUIRED', 'INTEGRATION_UNAVAILABLE', 'FACEIT rejected the API key.');
@@ -180,12 +167,13 @@ export class FaceitProviderAdapter implements ProviderAdapter {
       let lifetime: AnyRecord = {};
       let recentItems: AnyRecord[] = [];
       let bans: AnyRecord[] = [];
+      let faceitBanned: boolean | null = null;
 
       if (playerId) {
         const [lifetimeRes, recentRes, bansRes] = await Promise.allSettled([
-          fetch(`${BASE_URL}/players/${playerId}/stats/cs2`, { headers, signal }),
-          fetch(`${BASE_URL}/players/${playerId}/games/cs2/stats?offset=0&limit=20`, { headers, signal }),
-          fetch(`${BASE_URL}/players/${playerId}/bans?offset=0&limit=100`, { headers, signal }),
+          safeProviderFetch(`${BASE_URL}/players/${playerId}/stats/cs2`, { headers, signal }),
+          safeProviderFetch(`${BASE_URL}/players/${playerId}/games/cs2/stats?offset=0&limit=20`, { headers, signal }),
+          safeProviderFetch(`${BASE_URL}/players/${playerId}/bans?offset=0&limit=100`, { headers, signal }),
         ]);
 
         if (lifetimeRes.status === 'fulfilled' && lifetimeRes.value.ok) {
@@ -197,8 +185,9 @@ export class FaceitProviderAdapter implements ProviderAdapter {
           recentItems = Array.isArray(body.items) ? body.items : [];
         }
         if (bansRes.status === 'fulfilled' && bansRes.value.ok) {
-          const body = await bansRes.value.json() as AnyRecord;
-          bans = Array.isArray(body.items) ? body.items : [];
+          const body = await bansRes.value.json().catch(() => null) as AnyRecord | null;
+          bans = Array.isArray(body?.items) ? body.items : [];
+          faceitBanned = faceitBanFlag(body);
         }
       }
 
@@ -287,7 +276,6 @@ export class FaceitProviderAdapter implements ProviderAdapter {
         ...recentItems.flatMap((item) => Object.keys(item?.stats ?? {}).map((key) => `recent.${key}`)),
       ];
       const unmappedFields = uniqueStrings(allStatKeys.filter((key) => !mappedKeys.has(key)));
-      const faceitBanned = bans.some(isBanActive);
 
       return {
         provider_id: this.id,
@@ -319,7 +307,7 @@ export class FaceitProviderAdapter implements ProviderAdapter {
       data_coverage: Math.min(1, metrics.length / 10),
       };
     } catch (err) {
-      return this.empty(start, now, 0, 'ERROR', 'NO_PLAYER_DATA', err instanceof Error ? err.message : 'FACEIT request failed.');
+      return this.empty(start, now, 0, 'ERROR', 'NO_PLAYER_DATA', 'FACEIT request failed.');
     }
   }
 

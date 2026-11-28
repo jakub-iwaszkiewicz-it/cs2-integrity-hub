@@ -1,3 +1,4 @@
+import { safeProviderFetch } from './http-safety';
 import { parseNumeric } from './utils';
 
 export interface PublicHtmlFetchResult {
@@ -61,9 +62,9 @@ export async function fetchPublicHtml(
 
   for (const url of candidateUrls) {
     try {
-      const response = await fetch(url, {
+      const response = await safeProviderFetch(url, {
         signal,
-        redirect: 'follow',
+        redirect: 'manual',
         cache: 'no-store',
         headers: {
           Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',

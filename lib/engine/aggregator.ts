@@ -8,6 +8,7 @@ import {
   AgreementLevel,
 } from '@/lib/types/player';
 import { MetricNormalizer } from './normalizer';
+import { originKey, analysisAllowed } from './metric-policy';
 
 const RECENT_WINDOWS = new Set(['last_5', 'last_10', 'last_20', 'last_30', 'recent_season']);
 
@@ -16,16 +17,19 @@ export class StatisticsAggregator {
     const grouped = new Map<CanonicalMetricId, RawMetricValue[]>();
 
     for (const raw of rawMetrics) {
-      if (!Number.isFinite(raw.raw_value) || raw.methodology_compatibility < 0.5) continue;
+      if (!Number.isFinite(raw.raw_value) || !MetricNormalizer.CANONICAL_SPECS[raw.metric_id]) continue;
+      if (![raw.confidence, raw.source_reliability, raw.methodology_compatibility].every((v) => Number.isFinite(v) && v >= 0 && v <= 1)) continue;
+      if (raw.methodology_compatibility < 0.5 || raw.confidence === 0 || raw.source_reliability === 0) continue;
+      if (raw.sample_size !== null && (!Number.isSafeInteger(raw.sample_size) || raw.sample_size < 0)) continue;
       const normalized = MetricNormalizer.normalizeRawValue(raw);
       if (!Number.isFinite(normalized.normalized_value)) continue;
       const list = grouped.get(normalized.metric_id) || [];
       // A relay such as reported.gg can expose several upstream origins for the same
       // canonical metric (FACEIT, CSStats, Scope, CSTracker). Preserve one strongest
       // observation per provider+origin pair instead of collapsing the whole relay.
-      const normalizedOrigin = normalized.independence_key || normalized.provider;
+      const normalizedOrigin = originKey(normalized);
       const existingIndex = list.findIndex((item) =>
-        item.provider === normalized.provider && (item.independence_key || item.provider) === normalizedOrigin
+        item.provider === normalized.provider && originKey(item) === normalizedOrigin
       );
       if (existingIndex >= 0) {
         const existing = list[existingIndex];
@@ -43,6 +47,10 @@ export class StatisticsAggregator {
       result[metricId] = this.aggregateSingleMetric(metricId, grouped.get(metricId) || []);
     }
     return result as Record<CanonicalMetricId, UnifiedMetric>;
+  }
+
+  public static aggregateForAnalysis(rawMetrics: RawMetricValue[]): Record<CanonicalMetricId, UnifiedMetric> {
+    return this.aggregateAll(rawMetrics.filter(analysisAllowed));
   }
 
   public static aggregateSingleMetric(metricId: CanonicalMetricId, sources: RawMetricValue[]): UnifiedMetric {
@@ -70,19 +78,19 @@ export class StatisticsAggregator {
       };
     }
 
-    const aggregationCandidates = sources.filter((source) => source.aggregation_allowed !== false);
+    const aggregationCandidates = sources.filter((source) => source.aggregation_allowed === true && originKey(source) !== 'leetify');
     // Prevent double counting when two websites expose the same underlying telemetry source.
     // Example: csst.at can mirror Leetify values. The strongest observation wins within an independence group.
     const byIndependence = new Map<string, RawMetricValue>();
     for (const source of aggregationCandidates) {
-      const key = source.independence_key || source.provider;
+      const key = originKey(source);
       const current = byIndependence.get(key);
       const score = source.source_reliability * source.confidence * source.methodology_compatibility;
       const currentScore = current ? current.source_reliability * current.confidence * current.methodology_compatibility : -1;
       if (!current || score > currentScore) byIndependence.set(key, source);
     }
     const eligible = Array.from(byIndependence.values());
-    const independentSourceCount = new Set(sources.map((source) => source.independence_key || source.provider)).size;
+    const independentSourceCount = new Set(sources.map((source) => originKey(source))).size;
 
     // A source may explicitly prohibit derived/recalculated values. Preserve its exact value in RAW SOURCES.
     // If no source permits aggregation, display the strongest original observation unchanged.
@@ -112,7 +120,7 @@ export class StatisticsAggregator {
       };
     }
 
-    const protectedSources = sources.filter((source) => source.aggregation_allowed === false);
+    const protectedSources = sources.filter((source) => source.aggregation_allowed !== true || originKey(source) === 'leetify');
     if (eligible.length < 2 && protectedSources.length > 0) {
       const direct = [...sources].sort((a, b) =>
         (b.source_reliability * b.confidence * b.methodology_compatibility) -
@@ -143,7 +151,7 @@ export class StatisticsAggregator {
     if (eligible.length === 1) {
       const source = eligible[0];
       const value = source.normalized_value;
-      const excludedCount = sources.filter((item) => item.aggregation_allowed === false).length;
+      const excludedCount = sources.filter((item) => item.aggregation_allowed !== true || originKey(item) === 'leetify').length;
       return {
         metric_id: metricId,
         label: source.raw_name || spec.label,
@@ -209,8 +217,8 @@ export class StatisticsAggregator {
     const sourceBoost = Math.min(0.12, (eligible.length - 1) * 0.045);
     const disagreementPenalty = hasConflict ? 0.3 : agreement === 'LOW' ? 0.14 : agreement === 'MEDIUM' ? 0.05 : 0;
     const windowPenalty = mixesLifetimeAndRecent ? 0.08 : 0;
-    const confidence = Math.max(0.15, Math.min(0.97, avgConfidence + sourceBoost - disagreementPenalty - windowPenalty));
-    const excludedCount = sources.filter((item) => item.aggregation_allowed === false).length;
+    const confidence = Math.max(0, Math.min(0.97, avgConfidence + sourceBoost - disagreementPenalty - windowPenalty));
+    const excludedCount = sources.filter((item) => item.aggregation_allowed !== true || originKey(item) === 'leetify').length;
 
     return {
       metric_id: metricId,

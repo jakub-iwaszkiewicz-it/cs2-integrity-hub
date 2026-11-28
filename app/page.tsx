@@ -31,6 +31,7 @@ export default function HomePage() {
   const fetchProfile = async (query: string, force = false) => {
     setIsLoading(true);
     setError(null);
+    if (!force) setProfile(null);
     if (force) setIsRefreshing(true);
 
     try {

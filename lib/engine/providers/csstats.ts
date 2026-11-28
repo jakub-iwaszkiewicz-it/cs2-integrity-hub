@@ -1,3 +1,4 @@
+import { safeProviderFetch } from './http-safety';
 // csstats.gg Provider Adapter
 // Best-effort parser for the public player page. It never bypasses authentication,
 // Cloudflare, CAPTCHA, or other access controls. Only data visible in the returned
@@ -179,7 +180,7 @@ export class CSStatsProviderAdapter implements ProviderAdapter {
     const profileUrl = `${BASE_URL}/${encodeURIComponent(steamId)}`;
 
     try {
-      const response = await fetch(profileUrl, {
+      const response = await safeProviderFetch(profileUrl, {
         headers: {
           'User-Agent': 'CS2-Player-Integrity-Hub/0.3 (+public-profile-read)',
           Accept: 'text/html,application/xhtml+xml',
@@ -263,7 +264,7 @@ export class CSStatsProviderAdapter implements ProviderAdapter {
         now,
         aborted ? 408 : 0,
         'NO_PLAYER_DATA',
-        error instanceof Error ? error.message : 'Failed to query csstats.gg.',
+        'Failed to query csstats.gg.',
         aborted ? 'TIMEOUT' : 'ERROR'
       );
     }

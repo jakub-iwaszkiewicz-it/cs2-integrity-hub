@@ -5,9 +5,11 @@ import { CanonicalMetricId, UnifiedMetric, RankPredictionReport, EvidenceItem } 
 
 const clamp = (value: number, min = 0, max = 100) => Math.min(max, Math.max(min, value));
 
+import { analyticalMetricUsable, independentAnalysisCount } from './metric-policy';
+
 function observed(metrics: Record<CanonicalMetricId, UnifiedMetric>, id: CanonicalMetricId): UnifiedMetric | null {
   const metric = metrics[id];
-  return metric && metric.source_count > 0 && metric.display_value !== 'N/A' ? metric : null;
+  return analyticalMetricUsable(metric) ? metric : null;
 }
 
 function eloToLevel(elo: number): number {
@@ -24,7 +26,7 @@ function eloToLevel(elo: number): number {
 }
 
 export class RankPredictor {
-  public static readonly MODEL_VERSION = 'cs2-rank-heuristic-v2.0';
+  public static readonly MODEL_VERSION = 'cs2-rank-heuristic-v2.1';
 
   public static predictRank(
     metrics: Record<CanonicalMetricId, UnifiedMetric>,
@@ -60,12 +62,12 @@ export class RankPredictor {
         analysis_status: 'INSUFFICIENT_DATA',
         based_on_metrics: basedOn,
         current_premier: currentPremier,
-        expected_premier: 0,
+        expected_premier: null,
         premier_delta: null,
         current_faceit_elo: currentFaceitElo,
         current_faceit_level: currentFaceitLevel,
-        expected_faceit_elo: 0,
-        expected_faceit_level: 0,
+        expected_faceit_elo: null,
+        expected_faceit_level: null,
         faceit_delta: null,
         confidence: 0,
         rank_bucket: 'Insufficient data',
@@ -100,7 +102,7 @@ export class RankPredictor {
     });
 
     const metricConfidence = features.reduce((sum, feature) => sum + metrics[feature.id].confidence, 0) / features.length;
-    const providerCount = new Set(features.flatMap((feature) => metrics[feature.id].sources.map((source) => source.provider))).size;
+    const providerCount = independentAnalysisCount(features.map(feature => metrics[feature.id]));
     const status = features.length >= 6 ? 'AVAILABLE' : 'PARTIAL';
     const confidence = Math.min(status === 'AVAILABLE' ? 0.68 : 0.58, metricConfidence * 0.62 + Math.min(0.1, providerCount * 0.035));
 

@@ -1,3 +1,4 @@
+import { safeProviderFetch } from './http-safety';
 // SteamSets official API adapter. This enriches Steam account metadata; it is not a gameplay telemetry source.
 import { ProviderAdapter, ProviderFetchResult, ProviderIdentityContext } from './types';
 import { ProviderHealth } from '@/lib/types/player';
@@ -68,7 +69,7 @@ export class SteamSetsProviderAdapter implements ProviderAdapter {
     if (!token) return this.empty(start, now, 'AUTH_REQUIRED', 'INTEGRATION_UNAVAILABLE', 'STEAMSETS_API_KEY is not configured.', profileUrl);
 
     try {
-      const response = await fetch(`${BASE_URL}/account.getInfo`, {
+      const response = await safeProviderFetch(`${BASE_URL}/account.getInfo`, {
         method: 'POST',
         signal,
         headers: {
@@ -124,7 +125,7 @@ export class SteamSetsProviderAdapter implements ProviderAdapter {
       };
     } catch (error) {
       const aborted = error instanceof Error && error.name === 'AbortError';
-      return this.empty(start, now, aborted ? 'TIMEOUT' : 'ERROR', 'NO_PLAYER_DATA', error instanceof Error ? error.message : 'SteamSets request failed.', profileUrl, aborted ? 408 : undefined);
+      return this.empty(start, now, aborted ? 'TIMEOUT' : 'ERROR', 'NO_PLAYER_DATA', 'SteamSets request failed.', profileUrl, aborted ? 408 : undefined);
     }
   }
 

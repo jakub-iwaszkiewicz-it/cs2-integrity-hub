@@ -140,3 +140,7 @@ Every canonical observation may carry:
 Before weighted aggregation the engine groups observations by `independence_key` and keeps only the strongest aggregation-eligible record in each group.
 
 This prevents multi-site mirrors from manufacturing confidence.
+
+## v0.5.3 transport and analytical policy
+
+Fixed HTTPS hosts, no redirects, a 2 MiB response cap and request/adapter deadlines apply to automated requests. Legitimate redirects may fail closed. Diagnostic redaction is best-effort. Leetify-origin observations are excluded from local heuristics; third-party relay claims do not establish official bans. Provider terms, current schemas and permission remain unverified.

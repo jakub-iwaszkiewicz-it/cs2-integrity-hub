@@ -1,0 +1,44 @@
+name: Validation
+on:
+  push:
+    branches: [main, 'refactor/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      LIVE_PROVIDER_QUERIES: 'false'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+        if: success() || failure()
+      - run: npm run lint
+        if: success() || failure()
+      - run: npm run build
+        if: success() || failure()
+      - run: npm audit --omit=dev
+        if: success() || failure()
+      - name: Docker build and offline HTTP smoke
+        run: |
+          docker compose build
+          docker compose up -d
+          trap 'docker compose logs --tail=60; docker compose down' EXIT
+          curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 2 --connect-timeout 3 --max-time 5 http://127.0.0.1:3000/ > /dev/null
+          code=$(curl --silent --show-error -o /tmp/provider-status.json -w '%{http_code}' http://127.0.0.1:3000/api/v1/providers/status)
+          test "$code" = 503
+          node -e 'const a=require("/tmp/provider-status.json"); if(a.success!==false || a.code!=="LIVE_DISABLED") process.exit(1)'
+          code=$(curl --silent --show-error -o /tmp/demo-status.json -w '%{http_code}' -X POST http://127.0.0.1:3000/api/v1/demos)
+          test "$code" = 501
+          node -e 'const a=require("/tmp/demo-status.json"); if(a.success!==false || a.code!=="DEMO_UNAVAILABLE") process.exit(1)'

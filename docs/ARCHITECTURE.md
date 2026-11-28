@@ -10,11 +10,13 @@ Flow:
 User input
   -> IdentityResolver
   -> canonical SteamID64
-  -> ProviderRegistry (parallel, isolated)
+  -> ProviderRegistry (parallel, deadline-bounded)
+  -> safeProviderFetch (fixed HTTPS hosts, bounded body, no redirects)
   -> RawMetricValue[] + sanitized source diagnostics
   -> MetricNormalizer
   -> StatisticsAggregator
-  -> confidence-gated heuristic engines
+  -> display dataset + separately policy-filtered analysis dataset
+  -> quality-gated heuristic engines
   -> UnifiedPlayerProfile
   -> UI / RAW SOURCES inspector
 ```
@@ -42,3 +44,5 @@ The browser/Next.js process does not pretend to parse CS2 demos. Demo routes cur
 ## Portfolio configuration
 
 Live lookup is disabled by default. The code is retained for local research after provider review. The cache is bounded to 128 profiles; this is not a production security boundary.
+
+Official sanctions are separate from telemetry. Missing analytical outputs can be null. Network egress and DNS/IP controls remain necessary before public deployment.

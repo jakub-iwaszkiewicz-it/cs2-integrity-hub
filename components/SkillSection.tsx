@@ -63,12 +63,12 @@ export const SkillSection: React.FC<SkillSectionProps> = ({ profile }) => {
             <span className="uppercase tracking-wider">Skill Profile Dimensions</span>
             <span className="text-sky-400">{skill_report.model_version}</span>
           </div>
-          <div className="py-2"><RadarChart data={radarData} size={300} primaryLabel={profile.nickname} /></div>
+          <div className="py-2">{radarData.every(d=>d.value !== null) ? <RadarChart data={radarData.map(d=>({...d,value:d.value!}))} size={300} primaryLabel={profile.nickname} /> : <p className="text-xs text-neutral-400">Radar unavailable: one or more dimensions are missing.</p>}</div>
           <div className="w-full grid grid-cols-5 gap-1.5 pt-3 border-t border-neutral-800 text-center">
             {radarData.map((d) => (
               <div key={d.label} className="p-1.5 bg-neutral-950 rounded">
                 <div className="text-[10px] text-neutral-500 truncate font-mono">{d.label}</div>
-                <div className="text-xs font-bold font-mono text-neutral-200 mt-0.5">{d.value}</div>
+                <div className="text-xs font-bold font-mono text-neutral-200 mt-0.5">{d.value ?? 'N/A'}</div>
               </div>
             ))}
           </div>
@@ -88,8 +88,8 @@ export const SkillSection: React.FC<SkillSectionProps> = ({ profile }) => {
                 <div className="text-[10px] font-mono text-neutral-500 mt-0.5">Observed rating</div>
               </div>
               <div className="p-3 bg-neutral-950 border border-neutral-800 rounded-lg">
-                <div className="text-[10px] font-mono text-neutral-400">Expected Premier</div>
-                <div className="text-xl font-bold font-mono text-purple-300 mt-1">{rankReady ? rank_prediction.expected_premier.toLocaleString() : 'N/A'}</div>
+                <div className="text-[10px] font-mono text-neutral-400">Heuristic Premier estimate</div>
+                <div className="text-xl font-bold font-mono text-purple-300 mt-1">{rankReady ? (rank_prediction.expected_premier?.toLocaleString() ?? 'N/A') : 'N/A'}</div>
                 <div className="text-[10px] font-mono text-neutral-500 mt-0.5">Heuristic estimate</div>
               </div>
               <div className="p-3 bg-neutral-950 border border-neutral-800 rounded-lg">
@@ -109,11 +109,11 @@ export const SkillSection: React.FC<SkillSectionProps> = ({ profile }) => {
 
             <div className="p-3.5 bg-neutral-950 border border-neutral-800 rounded-lg space-y-2">
               <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-neutral-400">Heuristic percentile indicator:</span>
-                <span className="text-sky-400 font-bold">{skill_report.skill_percentile}th</span>
+                <span className="text-neutral-400">Heuristic skill index (not a percentile):</span>
+                <span className="text-sky-400 font-bold">{skill_report.heuristic_skill_index ?? 'N/A'}/100</span>
               </div>
               <div className="w-full h-2 bg-neutral-900 rounded-full overflow-hidden">
-                <div className="h-full bg-sky-500 transition-all duration-500" style={{ width: `${Math.min(100, skill_report.skill_percentile)}%` }} />
+                <div className="h-full bg-sky-500 transition-all duration-500" style={{ width: `${Math.min(100, skill_report.heuristic_skill_index ?? 0)}%` }} />
               </div>
               <div className="text-[10px] text-neutral-500 font-mono">
                 Based on: {skill_report.based_on_metrics.length ? skill_report.based_on_metrics.join(', ') : 'N/A'}
@@ -124,7 +124,7 @@ export const SkillSection: React.FC<SkillSectionProps> = ({ profile }) => {
           <div className="p-5 bg-neutral-900/60 border border-neutral-800 rounded-xl space-y-3">
             <div className="text-xs font-mono text-neutral-400 uppercase tracking-wider flex items-center justify-between">
               <span>Why This Result?</span>
-              <span>{(skill_report.confidence * 100).toFixed(0)}% Confidence</span>
+              <span>{(skill_report.confidence * 100).toFixed(0)}/100 Data quality</span>
             </div>
             <div className="space-y-2">
               {skill_report.supporting_evidence.map((ev) => (
