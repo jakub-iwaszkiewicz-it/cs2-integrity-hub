@@ -3,7 +3,7 @@
 import React from 'react';
 import { UploadCloud, ShieldCheck, ServerCog, CheckCircle2 } from 'lucide-react';
 
-export const DemoAnalysisView: React.FC = () => {
+export const DemoAnalysisView: React.FC<{ synthetic?: boolean }> = ({ synthetic = false }) => {
   return (
     <div className="w-full space-y-6">
       <div className="border-b border-neutral-800 pb-3">
@@ -11,7 +11,7 @@ export const DemoAnalysisView: React.FC = () => {
           <UploadCloud className="w-4 h-4 text-sky-400" />
           <span>CS2 Demo Analysis</span>
         </h2>
-        <p className="text-xs text-neutral-400 mt-0.5">Real .dem telemetry is deliberately disabled until a dedicated parser worker is connected.</p>
+        <p className="text-xs text-neutral-400 mt-0.5">{synthetic ? 'The static sandbox has no upload endpoint or DEM parser.' : 'Real .dem telemetry is deliberately disabled until a dedicated parser worker is connected.'}</p>
       </div>
 
       <div className="p-6 bg-neutral-900/60 border border-neutral-800 rounded-xl grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -36,16 +36,16 @@ export const DemoAnalysisView: React.FC = () => {
             'No synthetic DEM data',
             'No fabricated suspicious events',
             'No filename-only fake parsing',
-            'Provider telemetry remains available independently',
+            synthetic ? 'Fictional observations remain available independently' : 'Provider telemetry remains available independently',
           ].map((item) => (
             <div key={item} className="flex items-center gap-2 text-xs text-neutral-300">
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
               <span>{item}</span>
             </div>
           ))}
-          <div className="pt-3 flex items-center gap-2 text-[11px] font-mono text-neutral-500">
+          <div className="pt-3 flex items-center gap-2 text-[11px] font-mono text-neutral-400">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>STATUS: SAFE STUB / 501 API</span>
+            <span>{synthetic ? 'STATUS: OFFLINE SANDBOX / NO API' : 'STATUS: SAFE STUB / 501 API'}</span>
           </div>
         </div>
       </div>
