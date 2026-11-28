@@ -57,7 +57,7 @@ export const CompareView: React.FC<CompareViewProps> = ({ playerA, onSearchPlaye
   const comparisonMetrics = playerB ? [
     { label: 'Premier Rating', a: playerA.premier_rating, b: playerB.premier_rating, aText: playerA.premier_rating?.toLocaleString() ?? 'N/A', bText: playerB.premier_rating?.toLocaleString() ?? 'N/A' },
     { label: 'FACEIT ELO', a: playerA.faceit_elo, b: playerB.faceit_elo, aText: playerA.faceit_elo?.toLocaleString() ?? 'N/A', bText: playerB.faceit_elo?.toLocaleString() ?? 'N/A' },
-    { label: 'Heuristic Skill Score', a: skillAReady ? playerA.skill_report.skill_score : null, b: skillBReady ? playerB.skill_report.skill_score : null, aText: skillAReady ? String(playerA.skill_report.skill_score) : 'N/A', bText: skillBReady ? String(playerB.skill_report.skill_score) : 'N/A' },
+    { label: 'Heuristic Skill Index', a: skillAReady ? playerA.skill_report.heuristic_skill_index : null, b: skillBReady ? playerB.skill_report.heuristic_skill_index : null, aText: skillAReady ? display(playerA.skill_report.heuristic_skill_index,0) : 'N/A', bText: skillBReady ? display(playerB.skill_report.heuristic_skill_index,0) : 'N/A' },
     { label: 'Aim Score', a: metricValue(playerA, 'aim_score'), b: metricValue(playerB, 'aim_score'), aText: display(metricValue(playerA, 'aim_score')), bText: display(metricValue(playerB, 'aim_score')) },
     { label: 'ADR', a: metricValue(playerA, 'adr'), b: metricValue(playerB, 'adr'), aText: display(metricValue(playerA, 'adr')), bText: display(metricValue(playerB, 'adr')) },
     { label: 'K/D Ratio', a: metricValue(playerA, 'kd_ratio'), b: metricValue(playerB, 'kd_ratio'), aText: display(metricValue(playerA, 'kd_ratio'), 2), bText: display(metricValue(playerB, 'kd_ratio'), 2) },
@@ -76,7 +76,7 @@ export const CompareView: React.FC<CompareViewProps> = ({ playerA, onSearchPlaye
           <p className="text-xs text-neutral-400 mt-0.5">Compares only observed values. Missing data is never converted to zero.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {scenarioOptions ? <select aria-label="Second synthetic profile" value={playerBId} onChange={e=>{setPlayerBId(e.target.value);setPlayerB(null)}} disabled={loading} className="h-9 bg-neutral-900 border border-neutral-800 rounded-lg px-2 text-xs"><option value="">Select scenario</option>{scenarioOptions.filter(s=>s.id!==playerA.canonical_id).map(s=><option key={s.id} value={s.id}>{s.nickname}</option>)}</select> : <input aria-label="Second player identifier" type="text" value={playerBId} onChange={(e) => setPlayerBId(e.target.value)} placeholder="Player B SteamID64 / URL" className="min-w-0 max-w-full h-9 px-3 bg-neutral-900 border border-neutral-800 rounded-lg text-xs font-mono text-white placeholder:text-neutral-500 focus:outline-none focus:border-sky-500" />}
+          {scenarioOptions ? <select aria-label="Second synthetic profile" value={playerBId} onChange={e=>{setPlayerBId(e.target.value);setPlayerB(null)}} disabled={loading} className="h-9 bg-neutral-900 border border-neutral-800 rounded-lg px-2 text-xs"><option value="">Select scenario</option>{scenarioOptions.filter(s=>s.id!==playerA.canonical_id).map(s=><option key={s.id} value={s.id}>{s.nickname}</option>)}</select> : <input aria-label="Second player identifier" type="text" value={playerBId} onChange={(e) => setPlayerBId(e.target.value)} placeholder="Player B SteamID64 / URL" className="min-w-0 max-w-full h-9 px-3 bg-neutral-900 border border-neutral-800 rounded-lg text-xs font-mono text-white placeholder:text-neutral-400 focus:outline-none focus:border-sky-500" />}
           <button onClick={handleCompare} disabled={loading || !playerBId.trim()} className="px-3.5 h-9 bg-sky-500 hover:bg-sky-400 text-neutral-950 font-semibold text-xs rounded-lg transition-colors flex items-center gap-1.5 disabled:opacity-50">
             {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <span>Compare</span>}
           </button>
@@ -87,34 +87,35 @@ export const CompareView: React.FC<CompareViewProps> = ({ playerA, onSearchPlaye
 
       {!playerB ? (
         <div className="p-10 bg-neutral-900/40 border border-dashed border-neutral-800 rounded-xl text-center space-y-2">
-          <Users className="w-8 h-8 text-neutral-500 mx-auto" />
+          <Users className="w-8 h-8 text-neutral-400 mx-auto" />
           <div className="text-sm font-semibold text-white">{scenarioOptions ? 'Select a second fictional profile' : 'Enter any second player'}</div>
           <p className="text-xs text-neutral-400">{scenarioOptions ? 'Both profiles use the same offline analytical engines.' : 'The same SteamID resolver and provider pipeline will build Player B independently.'}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-5 min-w-0 p-5 bg-neutral-900/60 border border-neutral-800 rounded-xl flex flex-col items-center justify-between">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-5 min-w-0 p-5 bg-neutral-900/60 border border-neutral-800 rounded-xl flex flex-col items-center gap-4">
             <div className="w-full flex items-center justify-between text-xs font-mono text-neutral-400 mb-2"><span className="text-sky-400 font-semibold">{playerA.nickname}</span><span>VS</span><span className="text-amber-400 font-semibold">{playerB.nickname}</span></div>
             {radarData.length >= 3 && radarData.every(d=>d.value !== null && d.secondaryValue !== null) ? (
-              <RadarChart data={radarData.map(d=>({...d,value:d.value!,secondaryValue:d.secondaryValue!}))} size={300} primaryLabel={playerA.nickname} secondaryLabel={playerB.nickname} />
+              <RadarChart data={radarData.map(d=>({...d,value:d.value!,secondaryValue:d.secondaryValue!}))} size={440} primaryLabel={playerA.nickname} secondaryLabel={playerB.nickname} />
             ) : (
-              <div className="py-20 px-4 text-center text-xs text-neutral-500 flex flex-col items-center gap-2"><Info className="w-5 h-5" /><span>Radar withheld because at least one player lacks enough observed metrics for the skill heuristic.</span></div>
+              <div className="py-20 px-4 text-center text-xs text-neutral-400 flex flex-col items-center gap-2"><Info className="w-5 h-5" /><span>Radar withheld because at least one player lacks enough observed metrics for the skill heuristic.</span></div>
             )}
-            <div className="w-full text-center text-[11px] font-mono text-neutral-500 pt-3 border-t border-neutral-800">Observed source coverage: {playerA.data_coverage_percentage}% vs {playerB.data_coverage_percentage}%</div>
+            <div className="w-full text-center text-[11px] font-mono text-neutral-400 pt-3 border-t border-neutral-800">Observed source coverage: {playerA.data_coverage_percentage}% vs {playerB.data_coverage_percentage}%</div>
           </div>
 
           <div className="lg:col-span-7 min-w-0 p-5 bg-neutral-900/60 border border-neutral-800 rounded-xl space-y-4">
             <div className="flex items-center justify-between text-xs font-mono text-neutral-400 pb-2 border-b border-neutral-800"><span className="uppercase tracking-wider">Metrics</span><span>Source-aware values</span></div>
-            <div className="space-y-2">
+            <div role="table" aria-label="Profile metric comparison" className="space-y-2">
+              <div role="row" className="grid grid-cols-3 gap-3 px-3 text-xs font-semibold text-neutral-300"><span role="columnheader">Metric</span><span role="columnheader" className="text-right text-sky-300 break-words">{playerA.nickname}</span><span role="columnheader" className="text-right text-amber-300 break-words">{playerB.nickname}</span></div>
               {comparisonMetrics.map((row) => {
                 const comparable = row.a !== null && row.b !== null;
                 const aWins = comparable && (row.lowerBetter ? row.a! < row.b! : row.a! > row.b!);
                 const bWins = comparable && (row.lowerBetter ? row.b! < row.a! : row.b! > row.a!);
                 return (
-                  <div key={row.label} className="p-2.5 bg-neutral-950/80 border border-neutral-850 rounded-lg grid grid-cols-3 items-center text-xs font-mono gap-3">
-                    <span className="text-neutral-300 font-sans font-medium">{row.label}</span>
-                    <span className={`text-right ${aWins ? 'text-sky-400 font-bold' : 'text-neutral-300'}`}>{row.aText}</span>
-                    <span className={`text-right ${bWins ? 'text-amber-400 font-bold' : 'text-neutral-300'}`}>{row.bText}</span>
+                  <div role="row" key={row.label} className="p-2.5 bg-neutral-950/80 border border-neutral-800 rounded-lg grid grid-cols-3 items-center text-xs font-mono gap-3">
+                    <span role="rowheader" className="text-neutral-300 font-sans font-medium">{row.label}</span>
+                    <span role="cell" className={`text-right ${aWins ? 'text-sky-400 font-bold' : 'text-neutral-300'}`}>{row.aText}</span>
+                    <span role="cell" className={`text-right ${bWins ? 'text-amber-400 font-bold' : 'text-neutral-300'}`}>{row.bText}</span>
                   </div>
                 );
               })}
