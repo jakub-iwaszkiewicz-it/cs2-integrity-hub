@@ -59,16 +59,16 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({ profile }) => {
 
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">{profile.nickname}</h1>
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">{profile.nickname}</h2>
             {profile.country_code && (
               <span className="text-xs font-mono text-neutral-400 px-1.5 py-0.5 bg-neutral-800 rounded">{profile.country_code}</span>
             )}
           </div>
 
-          <div className="flex items-center gap-2 text-xs font-mono text-neutral-400">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-neutral-400">
             <span>{profile.is_demo_mode ? 'Scenario:' : 'SteamID64:'}</span>
-            <span className="text-neutral-200 select-all">{profile.steam_id}</span>
-            <button onClick={handleCopyId} className="p-1 hover:text-white transition-colors rounded hover:bg-neutral-800" title="Copy identifier">
+            <span className="text-neutral-200 select-all break-all">{profile.steam_id}</span>
+            <button onClick={handleCopyId} className="p-1 hover:text-white transition-colors rounded hover:bg-neutral-800" aria-label="Copy profile identifier" title="Copy identifier">
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
           </div>
