@@ -13,3 +13,8 @@ coverage/
 *.zip
 *.key
 *.pem
+
+# Static portfolio target generated files
+/apps/portfolio-demo/.next/
+/apps/portfolio-demo/out/
+/apps/portfolio-demo/next-env.d.ts
