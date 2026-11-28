@@ -38,6 +38,9 @@ function createMetric(
     methodology_compatibility: compatibility,
     confidence,
     source_origin: 'FACEIT Data API',
+    independence_key: 'faceit',
+    aggregation_allowed: true,
+    analysis_allowed: true,
   };
 }
 
