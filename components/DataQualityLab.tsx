@@ -51,7 +51,7 @@ export function DataQualityLab() {
       <SourceControls name="Synthetic source A" source={input.a} onChange={a=>setInput(prev=>({...prev,a}))}/>
       <SourceControls name="Synthetic source B" source={input.b} onChange={b=>setInput(prev=>({...prev,b}))}/>
     </div>
-    <label className="flex gap-2 items-center"><input type="checkbox" checked={input.duplicate} onChange={e=>setInput(prev=>({...prev,duplicate:e.target.checked}))}/>B shares A's underlying origin</label>
+    <label className="flex gap-2 items-center"><input type="checkbox" checked={input.duplicate} onChange={e=>setInput(prev=>({...prev,duplicate:e.target.checked}))}/>B shares the underlying origin of A</label>
     <div className="grid md:grid-cols-2 gap-4" aria-live="polite">
       <Result title="Display result" metric={result.display}/><Result title="Analysis result" metric={result.analysis}/>
     </div>
