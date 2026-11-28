@@ -47,10 +47,10 @@ export function ProfileDashboard({profile,activeTab,onSelectTab:setActiveTab,onS
                 <ExternalSignalsSection signals={profile.external_signals} lineage={profile.source_lineage} />
 
                 {/* Recent Matches */}
-                {profile.is_demo_mode && !profile.matches.length ? <p className="p-4 border border-neutral-800 rounded-lg text-xs text-neutral-400">Synthetic match history is not included in this revision.</p> : <MatchesSection matches={profile.matches} />}
+                <MatchesSection matches={profile.matches} synthetic={profile.is_demo_mode} />
 
                 {/* History Progression */}
-                {profile.is_demo_mode && !profile.history_snapshots.length ? <p className="p-4 border border-neutral-800 rounded-lg text-xs text-neutral-400">Synthetic historical snapshots are not included in this revision.</p> : <HistorySection snapshots={profile.history_snapshots} />}
+                <HistorySection snapshots={profile.history_snapshots} synthetic={profile.is_demo_mode} />
               </div>
             )}
 
