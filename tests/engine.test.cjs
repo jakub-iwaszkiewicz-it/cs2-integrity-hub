@@ -290,3 +290,49 @@ test('synthetic history results are isolated across profile requests',async()=>{
   const q=await source.getProfile('sandbox:atlas');
   assert.notEqual(q.matches[0].kills,999);assert.notEqual(q.history_snapshots[0].adr,999);
 });
+
+const {defaultLabInput,evaluateLab}=require('../lib/sandbox/data-quality-lab.ts');
+test('quality lab uses real aggregator and deterministic default',()=>{
+  const input=defaultLabInput(),r=evaluateLab(input);
+  assert.deepEqual(r,evaluateLab(input));assert.equal(r.display.value,60);
+  assert.deepEqual(r.display,A.aggregateAll(r.raw).headshot_percentage);
+  assert.deepEqual(r.analysis,A.aggregateForAnalysis(r.raw).headshot_percentage);
+});
+test('quality lab weights respond to confidence reliability and sample size',()=>{
+  for(const patch of [{confidence:.2},{reliability:.2},{sampleSize:1},{compatibility:.5}]){
+    const x=defaultLabInput();Object.assign(x.b,patch);const r=evaluateLab(x);
+    assert.ok(r.display.value<60 && r.display.value>55);
+    assert.ok(r.displayDiagnostics[1].weight<r.displayDiagnostics[0].weight);
+  }
+});
+test('quality lab deduplicates common origins',()=>{
+  const x=defaultLabInput();x.duplicate=true;const r=evaluateLab(x);
+  assert.equal(r.display.source_count,2);assert.equal(r.display.independent_source_count,1);
+  assert.equal(r.display.aggregation_source_count,1);assert.equal(r.display.value,55);
+  assert.match(r.displayDiagnostics[1].status,/Duplicate/);
+});
+test('quality lab conflicts block analytical eligibility',()=>{
+  const x=defaultLabInput();x.a.value=25;x.b.value=85;const r=evaluateLab(x);
+  assert.equal(r.display.has_conflict,true);assert.equal(r.analysis.has_conflict,true);
+  assert.equal(r.analyticalUsable,false);
+});
+test('quality lab distinguishes aggregation and analysis policy',()=>{
+  const x=defaultLabInput();x.b.analysisAllowed=false;let r=evaluateLab(x);
+  assert.equal(r.display.value,60);assert.equal(r.analysis.value,55);
+  assert.match(r.analysisDiagnostics[1].status,/policy/);
+  x.b.aggregationAllowed=false;r=evaluateLab(x);
+  assert.equal(r.display.aggregation_source_count,1);assert.equal(r.analysis.source_count,1);
+  assert.match(r.displayDiagnostics[1].status,/aggregation denied/);
+});
+test('quality lab preserves missing and observed zero and rejects incompatible data',()=>{
+  const x=defaultLabInput();x.a.enabled=false;x.b.enabled=false;
+  assert.equal(evaluateLab(x).display.display_value,'N/A');
+  x.a.enabled=true;x.a.value=0;assert.equal(evaluateLab(x).display.value,0);
+  assert.notEqual(evaluateLab(x).display.display_value,'N/A');
+  x.a.compatibility=.4;assert.equal(evaluateLab(x).display.source_count,0);
+});
+test('quality lab runs offline and does not mutate input',()=>{
+  const x=defaultLabInput(),before=JSON.stringify(x),original=global.fetch;
+  try{global.fetch=()=>{assert.fail('Unexpected network request')};evaluateLab(x);assert.equal(JSON.stringify(x),before)}
+  finally{global.fetch=original}
+});
