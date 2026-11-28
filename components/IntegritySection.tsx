@@ -19,10 +19,10 @@ export const IntegritySection: React.FC<IntegritySectionProps> = ({ profile }) =
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
             <span>Integrity & Telemetry Anomaly Screening</span>
           </h2>
-          <p className="text-xs text-neutral-400 mt-0.5">Conservative screening based only on real provider telemetry and authoritative ban records.</p>
+          <p className="text-xs text-neutral-400 mt-0.5">{profile.is_demo_mode ? 'Synthetic telemetry and simulated account status only.' : 'Conservative screening based only on real provider telemetry and authoritative ban records.'}</p>
         </div>
         <div className="p-3 bg-neutral-900 border border-neutral-800 rounded-lg text-xs text-neutral-300">
-          Official status: VAC {integrity_report.ban_statuses.vac} · Community {integrity_report.ban_statuses.community} · FACEIT {integrity_report.ban_statuses.faceit}
+          {profile.is_demo_mode ? 'Simulated status:' : 'Official status:'} VAC {integrity_report.ban_statuses.vac} · Community {integrity_report.ban_statuses.community} · FACEIT {integrity_report.ban_statuses.faceit}
         </div>
         <div className="p-6 bg-neutral-900/60 border border-amber-900/40 rounded-xl flex items-start gap-3">
           <Info className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
@@ -44,7 +44,7 @@ export const IntegritySection: React.FC<IntegritySectionProps> = ({ profile }) =
           <span>Integrity & Telemetry Anomaly Engine</span>
         </h2>
         <p className="text-xs text-neutral-400 mt-0.5">
-          Conservative heuristic screening of official ban records and observed provider telemetry. Event-level line-of-sight claims require real DEM evidence.
+          {profile.is_demo_mode ? 'Fictional telemetry experiment. No real account or provider was queried.' : 'Conservative heuristic screening of official ban records and observed provider telemetry. Event-level line-of-sight claims require real DEM evidence.'}
         </p>
       </div>
 
@@ -52,7 +52,7 @@ export const IntegritySection: React.FC<IntegritySectionProps> = ({ profile }) =
       <div className="p-3.5 bg-neutral-900/60 border border-neutral-800 rounded-xl flex items-start gap-3 text-xs text-neutral-300">
         <Info className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
         <div className="leading-relaxed text-[11px] text-neutral-400">
-          <strong className="text-neutral-200">Analytical Philosophy & Safety Standard:</strong> This platform evaluates statistical anomaly scores and official provider records. It never issues subjective accusations. High statistical output alone does not constitute proof of cheating. Authoritative sanctions are strictly reported from official Valve or FACEIT database feeds.
+          <strong className="text-neutral-200">Analytical Philosophy & Safety Standard:</strong> {profile.is_demo_mode ? 'All restrictions and observations in this scenario are simulated. High statistical output alone is not evidence of misconduct.' : 'This platform evaluates statistical anomaly scores and official provider records. It never issues subjective accusations. High statistical output alone does not constitute proof of cheating. Authoritative sanctions are strictly reported from official Valve or FACEIT database feeds.'}
         </div>
       </div>
 
@@ -83,7 +83,7 @@ export const IntegritySection: React.FC<IntegritySectionProps> = ({ profile }) =
           {/* Official Bans Status */}
           <div className="p-3.5 bg-neutral-950 border border-neutral-800 rounded-lg space-y-2">
             <div className="text-[10px] font-mono text-neutral-500 uppercase tracking-wider">
-              Authoritative Ban Records
+              {profile.is_demo_mode ? 'Simulated account records' : 'Authoritative Ban Records'}
             </div>
             <div className="space-y-1.5 text-xs font-mono">
               <div className="flex items-center justify-between">
