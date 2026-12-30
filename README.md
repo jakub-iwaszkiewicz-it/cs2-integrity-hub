@@ -1,6 +1,8 @@
 # CS2 Player Integrity Hub
 
-**JAKEN STUDIO | Portfolio Release & Interactive Sandbox**
+I drew on my experience playing competitive CS2 to choose what I wanted to explore. AI generated much of the implementation. I reviewed the local sandbox and use the checks below to track what has been tested.
+
+**AI-assisted CS2 statistics prototype**
 
 An AI-assisted, explainable Counter-Strike 2 analytics research prototype. Explore how raw observations become canonical metrics, how source independence and data quality affect aggregation, and how evidence gates constrain heuristic outputs.
 
